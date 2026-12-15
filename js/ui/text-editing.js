@@ -67,7 +67,7 @@ async function footerDialog() {
       <input class="field block w-full mt-1" data-template type="text" maxlength="180" placeholder="Opcional: nombre del documento">
     </label>
     <label class="flex items-center gap-2">
-      <input type="checkbox" data-numbered checked> Incluir número de página y total
+      <input type="checkbox" data-numbered checked> Incluir numeración
     </label>
     <div class="grid grid-cols-2 gap-2">
       <label>Desde la página <input class="field block w-full mt-1" data-from type="number" min="1" max="${tab.numPages}" value="1"></label>
@@ -78,6 +78,10 @@ async function footerDialog() {
         <option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option>
       </select>
     </label>
+    <label class="block">Formato de numeración
+      <select class="field block w-full mt-1" data-number-format><option value="plain">Solo números (1, 2, 3…)</option><option value="page">Página 1</option><option value="pageOf">Página 1 de 10</option></select>
+    </label>
+    <label class="block">Color del pie <input type="color" data-footer-color class="field block mt-1" value="#0000ff"></label>
     <p class="text-muted" data-footer-preview aria-live="polite"></p>
     <p class="text-danger" role="status" hidden></p>
     <div class="flex flex-wrap gap-2">
@@ -95,13 +99,18 @@ async function footerDialog() {
       from.value = first?.page || 1;
       to.value = existing.at(-1)?.page || tab.numPages;
       align.value = first?.align || "center";
-      const footerText = (text, page, withNumbers) => {
+      const color = $("[data-footer-color]", body), format = $("[data-number-format]", body);
+      color.value = /^#[0-9a-f]{6}$/i.test(first?.color || "") ? first.color : "#0000ff";
+      format.value = first?.numbered ? (/Página \d+ de \d+/.test(first.contents) ? "pageOf" : /Página \d+/.test(first.contents) ? "page" : "plain") : "plain";
+      const footerText = (text, page, withNumbers, mode) => {
         if (!withNumbers) return text;
-        const suffix = `Página ${page} de ${tab.numPages}`;
+        const suffix = mode === "plain" ? String(page) : mode === "page" ? `Página ${page}` : `Página ${page} de ${tab.numPages}`;
         return /^p[aá]gina$/i.test(text) || !text ? suffix : `${text} · ${suffix}`;
       };
       const refresh = () => {
-        const example = footerText(normalizeText(template.value), from.valueAsNumber || 1, numbered.checked);
+        const example = footerText(normalizeText(template.value), from.valueAsNumber || 1, numbered.checked, format.value);
+        format.disabled = !numbered.checked;
+        $("[data-footer-preview]", body).style.color = color.value;
         $("[data-footer-preview]", body).textContent = `Vista previa: ${example || "Sin texto"}`;
       };
       body.addEventListener("input", refresh);
@@ -111,7 +120,7 @@ async function footerDialog() {
       const apply = $(".btn-primary", body);
       apply.onclick = async () => {
         const text = normalizeText(template.value), start = from.valueAsNumber, end = to.valueAsNumber;
-        const withNumbers = numbered.checked, alignment = align.value;
+        const withNumbers = numbered.checked, alignment = align.value, ink = color.value, mode = format.value;
         try {
           if (!text && !withNumbers) throw new Error("Escribe el pie de página o activa la numeración.");
           if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || start > end || end > tab.numPages) {
@@ -123,14 +132,14 @@ async function footerDialog() {
           const footers = [];
           for (let page = start; page <= end; page++) {
             const view = (await tab.pdf.getPage(page)).getViewport({ scale: 1 });
-            const contents = footerText(text, page, withNumbers);
+            const contents = footerText(text, page, withNumbers, mode);
             const fontSize = Math.min(10, view.width / 20, view.height / 12);
             const margin = Math.min(24, view.width / 10, view.height / 10);
             const width = view.width - 2 * margin;
             const height = textLayout({ contents, width: width / view.userUnit, fontSize: fontSize / view.userUnit }).height * view.userUnit;
             if (height + margin * 2 > view.height) throw new Error(`El pie no cabe en la página ${page}. Acorta el texto.`);
             const frame = textFrame(view, margin, view.height - margin - height, width, fontSize, height);
-            footers.push({ ...frame, page, contents, align: alignment, color: "#374151",
+            footers.push({ ...frame, page, contents, align: alignment, color: ink,
               template: text, numbered: withNumbers, author: app.prefs.author });
           }
           if (body.isConnected) close(footers);
