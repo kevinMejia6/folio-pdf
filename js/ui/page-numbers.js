@@ -33,6 +33,7 @@ async function pageNumbersDialog() {
       <label>Empezar en el número <input class="field block w-full mt-1" data-start type="number" min="0" max="99999"></label>
       <label>Tamaño <input class="field block w-full mt-1" data-size type="number" min="${SIZE_RANGE[0]}" max="${SIZE_RANGE[1]}"></label>
     </div>
+    <label class="block">Color de numeración <input type="color" class="field block mt-1" data-color value="#0000ff"></label>
     <p class="text-muted" data-preview></p>
     <p class="text-muted" data-overlap hidden>Ya hay un pie de página abajo. Para que no se encimen, coloca los números arriba o quita el pie.</p>
     <p class="text-danger" role="status" hidden></p>
@@ -53,6 +54,8 @@ async function pageNumbersDialog() {
       to.value = Math.min(saved?.to ?? n, n);
       start.value = saved?.start ?? 1;
       size.value = saved?.size ?? 10;
+      const color = field("color");
+      color.value = /^#[0-9a-f]{6}$/i.test(existing[0]?.color || "") ? existing[0].color : "#0000ff";
       const options = () => {
         const [position, align] = place.value.split("-");
         return { format: format.value, position, align, from: from.valueAsNumber, to: to.valueAsNumber,
@@ -64,6 +67,7 @@ async function pageNumbersDialog() {
         const first = Number.isInteger(o.start) ? o.start : 1;
         const span = o.to - o.from;
         const total = first + (Number.isInteger(span) && span > 0 ? span : 0);
+        field("preview").style.color = color.value;
         field("preview").textContent = `Así se verá en la primera página numerada: «${pageNumberText(o.format, first, total)}»`;
         field("overlap").hidden = !(hasFooter && o.position === "bottom");
       };
@@ -75,9 +79,10 @@ async function pageNumbersDialog() {
         status.hidden = true;
         apply.disabled = true;
         try {
+          const ink = color.value;
           const frames = await pageNumberFrames(options(), n,
             async (page) => (await tab.pdf.getPage(page)).getViewport({ scale: 1 }));
-          if (body.isConnected) close(frames.map((frame) => ({ ...frame, color: "#374151", author: app.prefs.author })));
+          if (body.isConnected) close(frames.map((frame) => ({ ...frame, color: ink, author: app.prefs.author })));
         } catch (error) {
           status.textContent = error.message;
           status.hidden = false;
