@@ -1,0 +1,24 @@
+{
+  "name": "folio-pdf",
+  "version": "1.0.0",
+  "description": "Visor y anotador de PDF local, estilo Acrobat Reader",
+  "scripts": {
+    "start": "node server.js",
+    "build:css": "tailwindcss -c tailwind.config.cjs -i css/input.css -o css/app.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.cjs -i css/input.css -o css/app.css --watch",
+    "test": "node tests/e2e.mjs && npm run test:document-tools",
+    "test:document-tools": "node tests/document-tools.mjs"
+  },
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/source-sans-3": "^5.3.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1",
+    "tailwindcss": "^3.4.17"
+  }
+}

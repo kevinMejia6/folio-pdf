@@ -1,0 +1,154 @@
+// Panel izquierdo "Todas las herramientas" con vistas de detalle (Comentar, Rellenar formulario).
+import { app, actions } from "../core/state.js";
+import { $, html, esc } from "./dom.js";
+import { icon } from "./icons.js";
+import { TOOLS } from "./viewer-ui.js";
+
+const LIST = [
+  { id: "comment", label: "Comentar", desc: "Notas, resaltados y dibujos", icon: "note", color: "#f5a400" },
+  { id: "fill", label: "Rellenar formulario", desc: "Completa los campos del PDF", icon: "form", color: "#7b4cf0" },
+  { id: "text", label: "Editar PDF", desc: "Haz clic para editar texto o imágenes", icon: "text", color: "#1473e6" },
+  { id: "footer", label: "Pie de página", desc: "Texto y numeración en varias páginas", icon: "footer", color: "#0d9488" },
+  { id: "pageNumbers", label: "Numerar páginas", desc: "Formato, posición y primer número", icon: "numbers", color: "#0d9488" },
+  { id: "signature", label: "Agregar firma", desc: "Imagen PNG o JPG", icon: "draw", color: "#7b4cf0" },
+  { id: "pdfWord", label: "PDF a Word", desc: "Conserva diseño o edita texto", icon: "file", color: "#1473e6" },
+  { id: "wordPdf", label: "Word a PDF", desc: "Convierte un archivo DOCX", icon: "file", color: "#1473e6" },
+  { id: "organize", label: "Organizar páginas", desc: "Inserta, mueve, gira o quita páginas", icon: "layout", color: "#0d9488" },
+  { id: "exportPages", label: "Extraer o dividir PDF", desc: "Exporta páginas o partes del PDF", icon: "pages", color: "#0d9488" },
+  { id: "merge", label: "Unir PDF", desc: "Combina varios documentos", icon: "pages", color: "#0d9488" },
+  { id: "search", label: "Buscar texto", desc: "Encuentra palabras o frases", icon: "search", color: "#1473e6" },
+  { id: "pages", label: "Ver páginas", desc: "Miniaturas y marcadores", icon: "pages", color: "#0d9488" },
+  { id: "print", label: "Imprimir", desc: "Con comentarios y formularios", icon: "print", color: "#4b5563" },
+  { id: "save", label: "Guardar con cambios", desc: "Descarga el PDF modificado", icon: "download", color: "#16a34a" },
+  { id: "props", label: "Propiedades", desc: "Metadatos del documento", icon: "info", color: "#64748b" },
+];
+
+function renderList() {
+  $("#toolsList").innerHTML = LIST.map((t) => `
+    <button class="flex items-center gap-3 w-full px-2 py-2 rounded-lg text-left hover:bg-hover" data-open="${t.id}">
+      <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:${t.color}">${icon(t.icon, "w-5 h-5")}</span>
+      <span class="min-w-0"><span class="block text-sm2 font-semibold">${t.label}</span><span class="block text-2xs text-muted truncate">${t.desc}</span></span>
+    </button>`).join("");
+}
+
+function detail(title, bodyEl) {
+  $("#toolsHome").hidden = true;
+  const d = $("#toolsDetail");
+  d.hidden = false;
+  d.replaceChildren(html(`<div class="panel-title gap-1 pl-1"><button class="ibtn" data-back aria-label="Volver">${icon("chevL")}</button>${esc(title)}</div>`), bodyEl);
+  d.querySelector("[data-back]").onclick = back;
+}
+function back() {
+  $("#toolsDetail").hidden = true;
+  $("#toolsHome").hidden = false;
+  if (openDetail === "comment") actions.commentMode(false);
+  openDetail = null;
+}
+let openDetail = null;
+
+function commentDetail() {
+  openDetail = "comment";
+  actions.commentMode(true);
+  const body = html(`<div class="px-2 pb-3 flex flex-col gap-0.5 overflow-auto scroll-thin"></div>`);
+  const render = () => {
+    body.innerHTML = ["note", "highlight", "underline", "strikeout", "draw", null, "select", "hand"].map((k) => k === null
+      ? '<div class="menu-sep mx-2"></div>'
+      : `<button class="flex items-center gap-3 w-full h-10 px-3 rounded-lg text-left text-sm2 ${app.tool === k ? "bg-sel text-accent font-semibold" : "hover:bg-hover"}" data-tool="${k}">
+          ${icon(TOOLS[k].icon, "w-[18px] h-[18px]")}<span>${TOOLS[k].label}</span>${TOOLS[k].key ? `<span class="ml-auto text-2xs text-subtle">${TOOLS[k].key}</span>` : ""}</button>`).join("")
+      + `<div class="menu-sep mx-2"></div>
+         <button class="flex items-center gap-3 w-full h-10 px-3 rounded-lg text-left text-sm2 hover:bg-hover" data-panel>${icon("comments", "w-[18px] h-[18px]")}Ver lista de comentarios</button>
+         <p class="px-3 pt-3 text-2xs text-muted leading-relaxed">Para resaltar, subrayar o tachar, elige la herramienta y arrastra sobre el texto. También puedes seleccionar texto y usar el menú que aparece.</p>`;
+  };
+  render();
+  body.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b?.dataset.tool) actions.setTool(b.dataset.tool);
+    if (b && "panel" in b.dataset) actions.showPanel("comments");
+  });
+  const off = app.bus.on("tool", () => { if (body.isConnected) render(); else off(); });
+  detail("Comentar", body);
+}
+
+async function fillDetail() {
+  openDetail = "fill";
+  actions.setTool("select");
+  const tab = app.active;
+  const body = html(`<div class="flex-1 min-h-0 flex flex-col"><div class="px-4 py-6 text-muted text-sm2">Analizando formulario…</div></div>`);
+  detail("Rellenar formulario", body);
+  const fields = (await tab.pdf.getFieldObjects().catch(() => null)) || {};
+  const hasXfa = tab.pdf.isPureXfa;
+  const entries = [];
+  for (const [name, arr] of Object.entries(fields)) {
+    for (const f of arr) {
+      if (!f.id || f.type === "button" && !f.checkBox && !f.radioButton) continue;
+      if (f.page == null || f.page < 0) continue;
+      entries.push({ name, id: f.id, type: f.type, page: f.page + 1, readOnly: f.readOnly });
+    }
+  }
+  const seen = new Set();
+  const uniq = entries.filter((e) => (e.type === "radiobutton" ? !seen.has(e.name) && seen.add(e.name) : true));
+  const typeLbl = { text: "Texto", checkbox: "Casilla", radiobutton: "Opción", combobox: "Lista desplegable", listbox: "Lista", signature: "Firma" };
+  body.innerHTML = `
+    <div class="px-4 pb-3">
+      ${uniq.length
+        ? `<p class="text-sm2 text-muted leading-relaxed">Este documento tiene <b class="text-ink">${uniq.length}</b> campos interactivos. Haz clic en un campo de la página para escribir; los valores se guardan al descargar.</p>`
+        : `<p class="text-sm2 text-muted leading-relaxed">${hasXfa ? "Este formulario usa XFA, que no se admite." : "Este documento no contiene campos de formulario interactivos (AcroForm)."}</p>`}
+      <label class="flex items-center gap-2 mt-3 text-sm2 cursor-pointer select-none">
+        <input type="checkbox" id="chkFieldHl" class="w-4 h-4 accent-[var(--c-accent)]" ${app.prefs.highlightFields ? "checked" : ""}> Resaltar campos
+      </label>
+    </div>
+    <div class="flex-1 min-h-0 overflow-auto scroll-thin px-2 pb-3 border-t border-line pt-2" data-list></div>`;
+  const list = body.querySelector("[data-list]");
+  list.innerHTML = uniq.map((e) => `<button class="flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-left hover:bg-hover" data-id="${esc(e.id)}" data-page="${e.page}">
+      <span class="flex-1 min-w-0"><span class="block text-sm2 truncate">${esc(e.name)}</span><span class="block text-2xs text-muted">${typeLbl[e.type] || e.type} · Pág. ${e.page}${e.readOnly ? " · solo lectura" : ""}</span></span></button>`).join("");
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-id]");
+    if (!b) return;
+    tab.goToPage(+b.dataset.page);
+    const tryFocus = (n = 0) => {
+      const elx = tab.container.querySelector(`[data-element-id="${CSS.escape(b.dataset.id)}"]`);
+      if (elx) { elx.scrollIntoView({ block: "center", behavior: "smooth" }); elx.focus({ preventScroll: true }); }
+      else if (n < 20) setTimeout(() => tryFocus(n + 1), 100);
+    };
+    tryFocus();
+  });
+  body.querySelector("#chkFieldHl").onchange = (e) => {
+    app.prefs.highlightFields = e.target.checked; app.savePrefs();
+    document.body.classList.toggle("no-field-highlight", !e.target.checked);
+  };
+}
+
+function run(id) {
+  if (!app.active) return;
+  if (id === "comment") commentDetail();
+  else if (id === "fill") fillDetail();
+  else if (id === "text") actions.editPdf();
+  else if (id === "footer") actions.footer();
+  else if (id === "pageNumbers") actions.pageNumbers();
+  else if (id === "signature") actions.signature();
+  else if (id === "pdfWord") actions.pdfWord();
+  else if (id === "wordPdf") actions.wordPdf();
+  else if (id === "organize") actions.organizePages();
+  else if (id === "exportPages") actions.exportPages();
+  else if (id === "merge") actions.merge();
+  else if (id === "search") actions.search();
+  else if (id === "pages") actions.showPanel("thumbs");
+  else if (id === "print") actions.print();
+  else if (id === "save") actions.save();
+  else if (id === "props") actions.properties();
+  if (innerWidth < 768 && (id !== "comment" && id !== "fill")) actions.toggleToolsPanel(false);
+}
+
+export function initToolsPanel() {
+  renderList();
+  document.body.classList.toggle("no-field-highlight", !app.prefs.highlightFields);
+  $("#toolsList").addEventListener("click", (e) => { const b = e.target.closest("[data-open]"); if (b) run(b.dataset.open); });
+  app.bus.on("active", (tab) => { if (openDetail === "fill" && tab) fillDetail(); });
+  actions.startTool = (id) => {
+    if (id === "note") { actions.toggleToolsPanel(innerWidth >= 768); commentDetail(); actions.showPanel("comments"); }
+    else if (id === "fill") { actions.toggleToolsPanel(true); fillDetail(); }
+    else if (id === "search") actions.search();
+  };
+  actions.openFillPanel = () => { actions.toggleToolsPanel(true); fillDetail(); };
+  actions.openCommentPanel = () => { actions.toggleToolsPanel(true); commentDetail(); };
+}

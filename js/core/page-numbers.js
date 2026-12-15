@@ -1,0 +1,62 @@
+// Numeración de páginas: formatos y colocación de los números sobre cada página.
+// Los números se guardan como cuadros de texto de Folio (tipo "pagenumber"), así que
+// se dibujan con texto vectorial y se pueden volver a editar al reabrir el PDF.
+import { ALIGNMENTS, textFrame, textLayout } from "./text-annotations.js";
+
+export const NUMBER_FORMATS = {
+  plain: { label: "1, 2, 3…", text: (n) => `${n}` },
+  page: { label: "Página 1, Página 2…", text: (n) => `Página ${n}` },
+  pageOf: { label: "Página 1 de 10", text: (n, total) => `Página ${n} de ${total}` },
+  slash: { label: "1 / 10", text: (n, total) => `${n} / ${total}` },
+  dashes: { label: "- 1 -", text: (n) => `- ${n} -` },
+};
+export const POSITIONS = ["bottom", "top"];
+export const SIZE_RANGE = [6, 24];
+
+export function pageNumberText(format, number, total) {
+  return (NUMBER_FORMATS[format] || NUMBER_FORMATS.plain).text(number, total);
+}
+
+/** Valida y completa las opciones; lanza un Error con un mensaje para el usuario. */
+export function checkNumbering(options, numPages) {
+  const { format, position, align, start, from, to, size } = options;
+  if (!NUMBER_FORMATS[format]) throw new Error("Elige un formato de numeración.");
+  if (!POSITIONS.includes(position) || !ALIGNMENTS.includes(align)) throw new Error("Elige una posición válida.");
+  if (![from, to].every(Number.isInteger) || from < 1 || from > to || to > numPages) {
+    throw new Error(`Elige un intervalo entre 1 y ${numPages}.`);
+  }
+  if (!Number.isInteger(start) || start < 0 || start > 99999) throw new Error("El primer número debe ser un entero entre 0 y 99999.");
+  if (!Number.isInteger(size) || size < SIZE_RANGE[0] || size > SIZE_RANGE[1]) {
+    throw new Error(`Elige un tamaño entre ${SIZE_RANGE[0]} y ${SIZE_RANGE[1]}.`);
+  }
+  return { format, position, align, start, from, to, size };
+}
+
+/**
+ * Crea un cuadro de texto por página del intervalo. `getViewport(page)` devuelve el
+ * viewport a escala 1 de esa página (con su giro), como hace PDF.js.
+ */
+export async function pageNumberFrames(options, numPages, getViewport) {
+  const numbering = checkNumbering(options, numPages);
+  const { format, position, align, start, from, to, size } = numbering;
+  const total = start + (to - from);
+  const frames = [];
+  for (let page = from; page <= to; page++) {
+    const view = await getViewport(page);
+    const contents = pageNumberText(format, start + (page - from), total);
+    const fontSize = Math.min(size, view.width / 8, view.height / 8);
+    const margin = Math.min(24, view.width / 10, view.height / 10);
+    const width = view.width - 2 * margin;
+    const height = textLayout({ contents, width: width / view.userUnit, fontSize: fontSize / view.userUnit }).height * view.userUnit;
+    if (height + margin * 2 > view.height) throw new Error(`El número no cabe en la página ${page}. Reduce el tamaño.`);
+    const top = position === "top" ? margin : view.height - margin - height;
+    frames.push({ ...textFrame(view, margin, top, width, fontSize, height), page, contents, align, numbering });
+  }
+  return frames;
+}
+
+/** Devuelve opciones válidas a partir de los datos guardados en un PDF, o null. */
+export function sanitizeNumbering(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  try { return checkNumbering(raw, Number.MAX_SAFE_INTEGER); } catch { return null; }
+}

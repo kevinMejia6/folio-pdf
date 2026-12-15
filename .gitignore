@@ -1,0 +1,4 @@
+node_modules/
+tests/output/
+tests/fixtures/_tmp-*.pdf
+.DS_Store

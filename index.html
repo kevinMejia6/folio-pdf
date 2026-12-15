@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Folio PDF</title>
+  <meta name="description" content="Visor y anotador de PDF que trabaja localmente en tu navegador.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- Evita el parpadeo de tema antes de cargar los módulos -->
+  <script>
+    try {
+      const t = (JSON.parse(localStorage.getItem("folio.prefs") || "{}").theme) || "system";
+      if (t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="vendor/pdfjs/pdf_viewer.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="flex flex-col tool-select">
+
+  <!-- ===================== Barra global ===================== -->
+  <header id="globalBar" class="h-12 shrink-0 flex items-center gap-1 pl-2 pr-2 bg-app border-b border-line z-30">
+    <button id="btnMenu" class="ibtn gap-1.5 px-2" aria-haspopup="menu" data-tip="Menú">
+      <span data-icon="menu"></span><span class="hidden lg:inline text-sm2 font-semibold">Menú</span>
+    </button>
+    <div class="hidden sm:flex items-center gap-2 pl-1 pr-2 select-none" id="brand">
+      <span data-logo></span><span class="font-bold text-[15px] tracking-tight">Folio</span>
+    </div>
+    <nav class="flex items-center" aria-label="Secciones">
+      <button id="tabHome" class="gtab is-active">Inicio</button>
+    </nav>
+    <div id="docTabs" class="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar px-1" role="tablist" aria-label="Documentos abiertos"></div>
+    <div class="flex items-center gap-0.5">
+      <button id="btnOpenTop" class="ibtn" data-tip="Abrir archivo (Mod+O)" aria-label="Abrir archivo"><span data-icon="folder"></span></button>
+      <button id="btnTheme" class="ibtn" data-tip="Cambiar tema" aria-label="Cambiar tema"><span data-icon="moon"></span></button>
+      <button id="btnHelp" class="ibtn" data-tip="Atajos de teclado (?)" aria-label="Atajos de teclado"><span data-icon="keyboard"></span></button>
+    </div>
+  </header>
+
+  <main class="flex-1 min-h-0 relative">
+
+    <!-- ===================== Inicio ===================== -->
+    <section id="homeView" class="absolute inset-0 overflow-auto scroll-thin bg-app">
+      <div class="max-w-[1120px] mx-auto px-4 sm:px-8 py-6 sm:py-10">
+        <h1 class="text-[22px] sm:text-[26px] font-bold">Te damos la bienvenida a Folio</h1>
+        <p class="text-muted mt-1">Tus archivos se abren y se guardan en este navegador. Nada se sube a ningún servidor.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-[1.25fr_1fr_1fr_1fr] gap-3 mt-6">
+          <button id="homeDrop" class="group flex flex-col items-center justify-center gap-2 min-h-[150px] rounded-xl border-2 border-dashed border-line hover:border-accent hover:bg-sel/40 transition-colors text-center p-4">
+            <span class="w-11 h-11 rounded-full bg-accent text-white flex items-center justify-center" data-icon="upload"></span>
+            <span class="font-semibold">Abrir un archivo</span>
+            <span class="text-xs2 text-muted">o arrastra y suelta aquí uno o varios PDF</span>
+          </button>
+          <button class="home-card" data-start-tool="note">
+            <span class="hc-ico" style="--c:#f5b400" data-icon="note"></span>
+            <span class="font-semibold">Comentar</span>
+            <span class="text-xs2 text-muted">Notas, resaltados, subrayados y dibujos.</span>
+          </button>
+          <button class="home-card" data-start-tool="fill">
+            <span class="hc-ico" style="--c:#7b4cf0" data-icon="form"></span>
+            <span class="font-semibold">Rellenar formulario</span>
+            <span class="text-xs2 text-muted">Completa campos interactivos y guárdalos.</span>
+          </button>
+          <button class="home-card" data-start-tool="search">
+            <span class="hc-ico" style="--c:#1473e6" data-icon="search"></span>
+            <span class="font-semibold">Buscar en un PDF</span>
+            <span class="text-xs2 text-muted">Encuentra texto con resultados resaltados.</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mt-5" aria-label="Convertir y combinar documentos">
+          <button id="homePdfWord" class="btn-secondary"><span data-icon="file"></span> PDF a Word</button>
+          <button id="homeWordPdf" class="btn-secondary"><span data-icon="file"></span> Word a PDF</button>
+          <button id="homeMerge" class="btn-secondary"><span data-icon="pages"></span> Unir PDF</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 mt-10 mb-3">
+          <h2 class="text-[18px] font-bold mr-auto">Recientes</h2>
+          <div class="relative">
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle w-4 h-4" data-icon="search"></span>
+            <input id="recentFilter" class="field pl-8 w-[220px]" type="search" placeholder="Buscar en recientes" aria-label="Buscar en recientes">
+          </div>
+          <button id="btnClearRecents" class="btn-quiet text-muted">Borrar recientes</button>
+        </div>
+        <div class="rounded-xl border border-line overflow-hidden">
+          <div class="hidden sm:grid grid-cols-[1fr_110px_160px_90px_40px] gap-3 px-4 h-9 items-center text-xs2 font-semibold text-muted bg-hover/60 border-b border-line">
+            <span>Nombre</span><span>Páginas</span><span>Abierto</span><span>Tamaño</span><span></span>
+          </div>
+          <div id="recentList" role="list"></div>
+          <div id="recentEmpty" class="px-4 py-12 text-center text-muted" hidden>
+            <div class="mx-auto mb-2 w-10 h-10 text-subtle" data-icon="clock"></div>
+            Aún no hay archivos recientes. Abre un PDF para empezar.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Documento ===================== -->
+    <section id="docView" class="absolute inset-0 flex" hidden>
+
+      <!-- Panel izquierdo: todas las herramientas -->
+      <aside id="toolsPanel" class="w-[264px] shrink-0 flex flex-col bg-panel border-r border-line z-20
+             max-md:fixed max-md:top-12 max-md:bottom-0 max-md:left-0 max-md:shadow-pop max-md:w-[280px]">
+        <div id="toolsHome" class="min-h-0 overflow-auto scroll-thin">
+          <div class="panel-title justify-between">Todas las herramientas
+            <button class="ibtn md:hidden" data-close-tools aria-label="Cerrar"><span data-icon="x"></span></button>
+          </div>
+          <div class="px-2 pb-3 flex flex-col gap-0.5" id="toolsList"></div>
+        </div>
+        <div id="toolsDetail" class="flex flex-col min-h-0 flex-1" hidden></div>
+      </aside>
+
+      <div class="flex-1 min-w-0 flex flex-col">
+        <!-- Barra de documento -->
+        <div id="docToolbar" class="h-11 shrink-0 flex items-center gap-0.5 px-2 bg-bar border-b border-line">
+          <button id="btnToolsPanel" class="ibtn" data-tip="Mostrar u ocultar herramientas" aria-label="Panel de herramientas"><span data-icon="panelL"></span></button>
+          <div id="docTitle" class="ml-1 text-sm2 font-semibold truncate min-w-0 hidden sm:block"></div>
+          <div class="flex-1"></div>
+          <button id="btnUndo" class="ibtn hidden sm:inline-flex" data-tip="Deshacer (Mod+Z)" aria-label="Deshacer"><span data-icon="undo"></span></button>
+          <button id="btnRedo" class="ibtn hidden sm:inline-flex" data-tip="Rehacer (Mod+Shift+Z)" aria-label="Rehacer"><span data-icon="redo"></span></button>
+          <span class="w-px h-5 bg-line mx-1 hidden sm:block"></span>
+          <button id="btnZoomOut" class="ibtn hidden sm:inline-flex" data-tip="Reducir (Mod+-)" aria-label="Reducir"><span data-icon="zoomOut"></span></button>
+          <button id="btnZoomMenu" class="ibtn px-2 gap-0.5 text-sm2 tabular-nums min-w-[72px]" data-tip="Zoom" aria-haspopup="menu"><span id="zoomLabel">100 %</span><span data-icon="caret" class="w-4 h-4"></span></button>
+          <button id="btnZoomIn" class="ibtn hidden sm:inline-flex" data-tip="Ampliar (Mod+=)" aria-label="Ampliar"><span data-icon="zoomIn"></span></button>
+          <span class="w-px h-5 bg-line mx-1 hidden sm:block"></span>
+          <button id="btnSearch" class="ibtn" data-tip="Buscar texto (Mod+F)" aria-label="Buscar"><span data-icon="search"></span></button>
+          <button id="btnPrint" class="ibtn hidden sm:inline-flex" data-tip="Imprimir (Mod+P)" aria-label="Imprimir"><span data-icon="print"></span></button>
+          <button id="btnSignature" class="ibtn" data-tip="Agregar firma" aria-label="Agregar firma"><span data-icon="draw"></span></button>
+          <button id="btnSave" class="ibtn" data-tip="Guardar / descargar (Mod+S)" aria-label="Guardar"><span data-icon="download"></span></button>
+          <button id="btnMore" class="ibtn" data-tip="Más opciones" aria-haspopup="menu" aria-label="Más opciones"><span data-icon="more"></span></button>
+        </div>
+
+        <!-- Barra contextual de comentarios / dibujo -->
+        <div id="commentBar" class="h-11 shrink-0 flex items-center gap-1 px-2 bg-bar border-b border-line overflow-x-auto no-scrollbar" hidden></div>
+        <div id="editBar" class="shrink-0 flex items-center gap-2 px-3 py-1 bg-sel border-b border-line" hidden>
+          <span class="text-xs2 flex-1">Haz clic sobre texto o una imagen en la página.</span>
+          <button class="btn-quiet shrink-0" type="button" data-close-edit>Salir de edición</button>
+        </div>
+
+        <div id="viewerHost" class="flex-1 min-h-0 relative bg-canvas">
+          <!-- Herramientas rápidas flotantes -->
+          <div id="quickTools" class="absolute z-20 left-3 top-3 flex flex-col gap-0.5 p-1 rounded-xl bg-panel border border-line shadow-float
+               max-md:top-auto max-md:bottom-3 max-md:left-1/2 max-md:-translate-x-1/2 max-md:flex-row" role="toolbar" aria-label="Herramientas rápidas"></div>
+
+          <!-- Navegación de páginas flotante -->
+          <div id="pageNav" class="absolute z-20 right-4 bottom-4 flex flex-col items-center gap-0.5 p-1 rounded-xl bg-panel border border-line shadow-float
+               max-md:bottom-[68px] max-md:right-2">
+            <div class="flex flex-col items-center px-0.5 pt-1 pb-0.5">
+              <input id="pageInput" class="w-10 h-7 text-center rounded-md border border-line text-sm2 tabular-nums outline-none focus:border-accent" inputmode="numeric" aria-label="Número de página" value="1">
+              <span id="pageCount" class="text-2xs text-muted mt-0.5 tabular-nums">/ 1</span>
+            </div>
+            <button id="btnPrev" class="ibtn" data-tip="Página anterior" data-tip-pos="left" aria-label="Página anterior"><span data-icon="chevU"></span></button>
+            <button id="btnNext" class="ibtn" data-tip="Página siguiente" data-tip-pos="left" aria-label="Página siguiente"><span data-icon="chevD"></span></button>
+            <span class="w-5 h-px bg-line my-0.5"></span>
+            <button id="btnZoomIn2" class="ibtn" data-tip="Ampliar" data-tip-pos="left" aria-label="Ampliar"><span data-icon="plus"></span></button>
+            <button id="btnZoomOut2" class="ibtn" data-tip="Reducir" data-tip-pos="left" aria-label="Reducir"><span data-icon="minus"></span></button>
+            <button id="btnFit" class="ibtn" data-tip="Ajustar página / ancho" data-tip-pos="left" aria-label="Ajustar"><span data-icon="fitPage"></span></button>
+          </div>
+
+          <!-- Buscador -->
+          <div id="searchBox" class="absolute z-30 right-3 top-3 w-[360px] max-w-[calc(100%-24px)] rounded-xl bg-panel border border-line shadow-pop p-2" hidden role="search"></div>
+        </div>
+      </div>
+
+      <!-- Panel derecho (miniaturas, marcadores, comentarios, adjuntos) -->
+      <aside id="rightPanel" class="w-[284px] shrink-0 flex flex-col bg-panel border-l border-line z-20
+             max-md:fixed max-md:top-12 max-md:bottom-0 max-md:right-0 max-md:w-[300px] max-md:max-w-[88vw] max-md:shadow-pop" hidden>
+        <div class="panel-title justify-between border-b border-line"><span id="rightTitle"></span>
+          <span class="flex items-center gap-0.5" id="rightActions"></span>
+        </div>
+        <div id="rightBody" class="flex-1 min-h-0 relative"></div>
+      </aside>
+
+      <!-- Riel derecho -->
+      <nav id="rightRail" class="w-12 shrink-0 flex flex-col items-center gap-1 py-2 bg-panel border-l border-line max-md:hidden" aria-label="Paneles"></nav>
+    </section>
+  </main>
+
+  <!-- Superposición de arrastrar y soltar -->
+  <div id="dropOverlay" class="fixed inset-0 z-[85] p-5" hidden>
+    <div class="box h-full rounded-2xl flex flex-col items-center justify-center gap-3 bg-panel/80 backdrop-blur-sm">
+      <span class="w-14 h-14 rounded-full bg-accent text-white flex items-center justify-center" data-icon="upload"></span>
+      <div class="text-[18px] font-semibold">Suelta los PDF para abrirlos</div>
+      <div class="text-muted text-sm2">Cada archivo se abrirá en una pestaña nueva</div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden>
+  <div id="printRoot" aria-hidden="true"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
