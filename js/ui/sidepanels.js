@@ -1,6 +1,6 @@
 // Riel y panel derecho: miniaturas, marcadores, comentarios y adjuntos.
 import { app, actions } from "../core/state.js";
-import { $, html, esc, formatWhen, formatBytes, openMenu, toast } from "./dom.js";
+import { $, html, esc, formatWhen, formatBytes, openMenu, toast, progressDialog } from "./dom.js";
 import { icon } from "./icons.js";
 
 const PANELS = {
@@ -45,30 +45,134 @@ export function showPanel(name, { toggle = false, silent = false } = {}) {
 }
 
 /* ---------------- Miniaturas ---------------- */
+async function reorderThumbnails(tab, order, selectedPage, expectedPdf) {
+  if (tab !== app.active || tab.changingContent || tab.pdf !== expectedPdf) return;
+  if (order.every((p,i) => p === i+1)) return;
+  tab.changingContent = true;
+  const progress = progressDialog("Moviendo páginas…");
+  try {
+    const { organizePdfPages } = await import("../core/merge.js");
+    const before = await tab.editableBytes();
+    const bytes = await tab.buildBytes(before);
+    const source = { name: tab.name, read: () => bytes };
+    const result = await organizePdfPages([{ ...source, pages: order.map(p => ({ index:p-1, rotation:0 })) }], source, tab.numPages, progress.update);
+    await tab.replacePages(before, result.bytes, { page: Math.max(1, order.indexOf(selectedPage)+1), keepFormIds: result.keepFormIds });
+    toast("Páginas reorganizadas. Guarda el PDF para conservar los cambios.", {type:"ok"});
+  } catch(error) { toast(error.message || String(error), {type:"error",timeout:6500}); }
+  finally { tab.changingContent = false; progress.close(); }
+}
 function thumbsFor(tab) {
   const s = store(tab);
   if (s.thumbs && s.thumbsRot === tab.rotation) { setTimeout(() => markCurrentThumb(tab, true)); return s.thumbs; }
   s.thumbsRot = tab.rotation;
-  const root = html('<div class="absolute inset-0 overflow-auto scroll-thin px-3 py-2 grid grid-cols-2 gap-x-2 content-start"></div>');
-  const W = 104;
-  const io = new IntersectionObserver((entries) => {
-    for (const en of entries) if (en.isIntersecting) { io.unobserve(en.target); renderThumb(tab, en.target, W); }
-  }, { root, rootMargin: "300px 0px" });
-  tab.pdf.getPage(1).then((p) => {
-    const vp = p.getViewport({ scale: 1, rotation: tab.rotation });
-    const ratio = vp.height / vp.width;
-    const frag = document.createDocumentFragment();
-    for (let i = 1; i <= tab.numPages; i++) {
-      const t = html(`<button class="thumb" data-page="${i}" aria-label="Página ${i}">
-        <span class="frame" style="width:${W}px;height:${Math.round(W * ratio)}px"></span><span class="num">${i}</span></button>`);
-      frag.append(t);
-      io.observe(t);
+  const expectedPdf = tab.pdf;
+  const root = html(`<div class="absolute inset-0 flex flex-col">
+    <div style="padding:8px;border-bottom:1px solid var(--c-line);display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
+        <span data-selected role="status" class="text-xs2 text-muted"></span>
+        <button type="button" class="btn-quiet" data-all>Todo</button>
+        <button type="button" class="btn-quiet" data-clear>Limpiar</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+        <button type="button" class="btn-secondary" data-up aria-label="Subir páginas">↑</button>
+        <button type="button" class="btn-secondary" data-down aria-label="Bajar páginas">↓</button>
+        <label class="text-xs2">Puesto <input data-dest type="number" min="1" value="1" class="field" style="width:3.5rem"></label>
+        <button type="button" class="btn-secondary" data-move>Mover</button>
+      </div>
+      <p class="text-2xs text-muted">Marca varias páginas o usa Mayús. Arrastra para moverlas antes o después de otra página.</p>
+    </div>
+    <div data-grid class="flex-1 min-h-0 overflow-auto scroll-thin px-3 py-2 grid grid-cols-2 gap-x-2 content-start"></div>
+  </div>`);
+  const grid = $("[data-grid]",root), dest = $("[data-dest]",root);
+  const selected = new Set();
+  let anchor = null, dragging = false, busy = false;
+  const sequence = () => Array.from({length:tab.numPages},(_,i)=>i+1);
+  function refresh() {
+    const count = selected.size, order = sequence();
+    $("[data-selected]",root).textContent = count + " seleccionadas";
+    $("[data-all]",root).disabled = busy || count === order.length;
+    $("[data-clear]",root).disabled = busy || !count;
+    $("[data-up]",root).disabled = busy || !order.some((p,i)=>selected.has(p)&&i>0&&!selected.has(order[i-1]));
+    $("[data-down]",root).disabled = busy || !order.some((p,i)=>selected.has(p)&&i<order.length-1&&!selected.has(order[i+1]));
+    dest.max = Math.max(1,order.length-count+1);
+    if (+dest.value > +dest.max) dest.value = dest.max;
+    dest.disabled = $("[data-move]",root).disabled = busy || !count || count === order.length;
+    for (const node of grid.querySelectorAll(".thumb")) {
+      const on = selected.has(+node.dataset.page);
+      node.setAttribute("aria-pressed",String(on));
+      node.style.background = on ? "var(--c-sel)" : "";
+      const check = node.parentElement.querySelector("input");
+      check.checked = on; check.disabled = busy;
     }
-    root.append(frag);
-    markCurrentThumb(tab, true);
-  });
-  root.addEventListener("click", (e) => { const t = e.target.closest(".thumb"); if (t) tab.goToPage(+t.dataset.page); });
-  s.thumbs = root;
+  }
+  function choose(page,event,toggle) {
+    if(busy) return;
+    if(event.shiftKey && anchor !== null) {
+      if(!toggle && !event.metaKey && !event.ctrlKey) selected.clear();
+      for(let p=Math.min(anchor,page);p<=Math.max(anchor,page);p++) selected.add(p);
+    } else if(toggle || event.metaKey || event.ctrlKey) {
+      if(selected.has(page)) selected.delete(page); else selected.add(page);
+      anchor=page;
+    } else { selected.clear(); selected.add(page); anchor=page; tab.goToPage(page); }
+    refresh();
+  }
+  async function commit(order) {
+    if(busy || tab.changingContent || tab.pdf !== expectedPdf || tab !== app.active) return;
+    if(order.every((p,i)=>p===i+1)) return;
+    busy=true; refresh();
+    try { await reorderThumbnails(tab,order,tab.page,expectedPdf); }
+    finally { busy=false; if(root.isConnected) refresh(); }
+  }
+  function moveBlock(position) {
+    const order=sequence(), block=order.filter(p=>selected.has(p)), rest=order.filter(p=>!selected.has(p));
+    if(!block.length || !Number.isInteger(position) || position<1 || position>rest.length+1) return;
+    rest.splice(position-1,0,...block); void commit(rest);
+  }
+  $("[data-all]",root).onclick=()=>{sequence().forEach(p=>selected.add(p));refresh();};
+  $("[data-clear]",root).onclick=()=>{selected.clear();anchor=null;refresh();};
+  $("[data-move]",root).onclick=()=>{if(dest.reportValidity())moveBlock(dest.valueAsNumber);};
+  $("[data-up]",root).onclick=()=>{const a=sequence();for(let i=1;i<a.length;i++)if(selected.has(a[i])&&!selected.has(a[i-1]))[a[i-1],a[i]]=[a[i],a[i-1]];void commit(a);};
+  $("[data-down]",root).onclick=()=>{const a=sequence();for(let i=a.length-2;i>=0;i--)if(selected.has(a[i])&&!selected.has(a[i+1]))[a[i+1],a[i]]=[a[i],a[i+1]];void commit(a);};
+  const W=104;
+  const io=new IntersectionObserver(entries=>{for(const en of entries)if(en.isIntersecting){io.unobserve(en.target);renderThumb(tab,en.target,W);}}, {root:grid,rootMargin:"300px 0px"});
+  const clearDrop=()=>{for(const el of grid.querySelectorAll("[data-drop-edge]")){el.style.boxShadow="";delete el.dataset.dropEdge;}};
+  tab.pdf.getPage(1).then(p=>{
+    if(tab.pdf!==expectedPdf)return;
+    const vp=p.getViewport({scale:1,rotation:tab.rotation}), ratio=vp.height/vp.width;
+    const frag=document.createDocumentFragment();
+    for(let i=1;i<=tab.numPages;i++){
+      const wrap=html(`<div style="position:relative;min-width:0"><input type="checkbox" aria-label="Seleccionar página ${i}" style="position:absolute;top:9px;left:7px;z-index:2;width:17px;height:17px;accent-color:var(--c-accent)"><button type="button" draggable="true" class="thumb" style="width:100%" data-page="${i}" aria-label="Página ${i}" aria-pressed="false"><span class="frame" style="width:${W}px;height:${Math.round(W*ratio)}px"></span><span class="num">${i}</span></button></div>`);
+      const node=$(".thumb",wrap);
+      $("input",wrap).onclick=e=>choose(i,e,true);
+      node.onclick=e=>choose(i,e,false);
+      node.addEventListener("dragstart",e=>{
+        if(busy||tab.changingContent){e.preventDefault();return;}
+        if(!selected.has(i)){selected.clear();selected.add(i);anchor=i;refresh();}
+        dragging=true;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain","btech-pages");
+      });
+      node.addEventListener("dragend",()=>{dragging=false;clearDrop();});
+      wrap.addEventListener("dragover",e=>{
+        if(!dragging||busy||selected.has(i))return;
+        e.preventDefault();e.dataTransfer.dropEffect="move";clearDrop();
+        const r=wrap.getBoundingClientRect(), before=e.clientY<r.top+r.height/2;
+        wrap.dataset.dropEdge=before?"before":"after";
+        wrap.style.boxShadow=before?"inset 0 3px var(--c-accent)":"inset 0 -3px var(--c-accent)";
+      });
+      wrap.addEventListener("dragleave",e=>{if(!wrap.contains(e.relatedTarget)){wrap.style.boxShadow="";delete wrap.dataset.dropEdge;}});
+      wrap.addEventListener("drop",e=>{
+        if(!dragging||busy)return;
+        e.preventDefault();e.stopPropagation();dragging=false;
+        const edge=wrap.dataset.dropEdge;clearDrop();
+        if(!edge||selected.has(i))return;
+        const rest=sequence().filter(p=>!selected.has(p));
+        moveBlock(rest.indexOf(i)+1+(edge==="after"?1:0));
+      });
+      frag.append(wrap);io.observe(node);
+    }
+    grid.append(frag);refresh();markCurrentThumb(tab,true);
+  }).catch(console.warn);
+  s.thumbs=root;
+  refresh();
   return root;
 }
 async function renderThumb(tab, node, W) {
