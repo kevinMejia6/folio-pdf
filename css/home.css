@@ -1,0 +1,38 @@
+/* Home workspace — independent of PDF canvas and existing Tailwind build. */
+.folio-home{max-width:76rem;margin:auto;padding:clamp(1rem,3vw,2.5rem) clamp(1rem,4vw,3rem) 3rem}
+.folio-home-intro,.folio-recent-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.folio-eyebrow{display:flex;align-items:center;gap:.4rem;font-size:.7rem;font-weight:700;letter-spacing:.12em;color:var(--c-accent);margin-bottom:.5rem}
+.folio-eyebrow svg,.folio-private svg{width:1rem;height:1rem}
+.folio-home-intro h1{font-size:clamp(1.6rem,3vw,2.3rem);font-weight:700;letter-spacing:-.035em;line-height:1.2}
+.folio-home-intro p,.folio-recent-heading p{color:var(--c-muted);margin-top:.35rem}
+.folio-private{display:flex;align-items:center;gap:.45rem;font-size:.75rem;color:var(--c-muted)}
+.folio-home-hero{display:grid;grid-template-columns:1.35fr 1fr;gap:.85rem;margin-top:1.5rem}
+.folio-drop{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.8rem;text-align:left;background:#1746a2;color:white;border-radius:1rem;padding:1.4rem;min-height:12rem;position:relative}
+.folio-drop-icon{display:grid;place-items:center;background:#ffffff26;border-radius:.75rem;width:2.8rem;height:2.8rem}
+.folio-drop-icon svg{width:1.6rem;height:1.6rem}
+.folio-drop strong{display:block;font-size:1.3rem;font-weight:700}
+.folio-drop small{display:block;color:#e0eaff;margin-top:.25rem}
+.folio-drop-cta{background:white;color:#1746a2;border-radius:.5rem;padding:.45rem .8rem;font-weight:700;font-size:.8rem}
+.folio-home-quick{display:grid;gap:.75rem;grid-template-rows:1fr 1fr}
+.folio-quick{display:flex;align-items:center;gap:.75rem;text-align:left;min-width:0;background:var(--c-panel);border:1px solid var(--c-line);border-radius:.8rem;padding:.85rem}
+.folio-quick strong{display:block;font-weight:700;line-height:1.25}
+.folio-quick small{display:block;color:var(--c-muted);font-size:.72rem;margin-top:.25rem;line-height:1.3}
+.folio-tool-icon{display:grid;place-items:center;background:var(--tool);color:white;width:2.3rem;height:2.3rem;flex:none;border-radius:.6rem}
+.folio-tool-icon svg{width:1.2rem;height:1.2rem}
+.folio-section-title{font-weight:700;font-size:1rem;margin:1.5rem 0 .75rem}
+.folio-quick-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.8rem,1fr));gap:.65rem}
+.folio-recent-heading{margin:2rem 0 .8rem}
+.folio-recent-heading h2{font-size:1.2rem;font-weight:700}
+.folio-recent-heading p{font-size:.78rem}
+.folio-recent-controls,.folio-pager-controls,.folio-pager-controls label,#recentPageButtons{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.folio-recent-controls input{width:13rem;max-width:100%}
+.folio-recent-table{background:var(--c-panel)}
+.folio-pager{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;padding:.7rem 1rem;border-top:1px solid var(--c-line);font-size:.76rem;color:var(--c-muted)}
+.folio-page-btn{display:grid;place-items:center;min-width:1.9rem;height:1.9rem;border:1px solid var(--c-line);border-radius:.4rem;color:var(--c-ink);font-weight:600}
+.folio-page-btn[aria-current=page]{background:var(--c-accent);color:var(--c-accent-ink);border-color:var(--c-accent)}
+.folio-page-btn:disabled{opacity:.4;cursor:default}
+.folio-page-btn:hover:not(:disabled):not([aria-current=page]){background:var(--c-hover)}
+@media (hover:hover) and (pointer:fine){.folio-quick:hover{border-color:var(--tool);box-shadow:0 4px 12px #0001}.folio-drop:hover{background:#123d91}}
+@media (prefers-reduced-motion:no-preference){.folio-quick,.folio-drop,.folio-page-btn{transition:background-color .16s,border-color .16s,box-shadow .2s,transform .18s}.folio-quick:hover{transform:translateY(-2px)}.folio-quick:active,.folio-drop:active{transform:scale(.99)}}
+@media(max-width:700px){.folio-home-hero{grid-template-columns:1fr}.folio-home-quick{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}.folio-recent-controls{width:100%}.folio-recent-controls>div{flex:1;min-width:0}.folio-recent-controls input{width:100%}.folio-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.folio-quick{padding:.65rem;gap:.5rem}.folio-pager-controls{width:100%;justify-content:space-between}}
+@media(max-width:390px){.folio-quick-grid,.folio-home-quick{grid-template-columns:1fr}}

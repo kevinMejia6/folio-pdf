@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="vendor/pdfjs/pdf_viewer.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/motion.css?v=1">
+  <link rel="stylesheet" href="css/home.css?v=1">
 </head>
 <body class="flex flex-col tool-select">
 
@@ -43,54 +44,53 @@
 
     <!-- ===================== Inicio ===================== -->
     <section id="homeView" class="absolute inset-0 overflow-auto scroll-thin bg-app">
-      <div class="max-w-[70rem] mx-auto px-4 sm:px-8 py-6 sm:py-10">
-        <h1 class="text-[1.375rem] sm:text-[1.625rem] font-bold">Te damos la bienvenida a Folio</h1>
-        <p class="text-muted mt-1">Tus archivos se abren y se guardan en este navegador. Nada se sube a ningún servidor.</p>
-
-        <div class="grid grid-cols-1 md:grid-cols-[1.25fr_1fr_1fr_1fr] gap-3 mt-6">
-          <button id="homeDrop" class="group flex flex-col items-center justify-center gap-2 min-h-[9.375rem] rounded-xl border-2 border-dashed border-line hover:border-accent hover:bg-sel/40 transition-colors text-center p-4">
-            <span class="w-11 h-11 rounded-full bg-accent text-white flex items-center justify-center" data-icon="upload"></span>
-            <span class="font-semibold">Abrir un archivo</span>
-            <span class="text-xs2 text-muted">o arrastra y suelta aquí uno o varios PDF</span>
-          </button>
-          <button class="home-card" data-start-tool="note">
-            <span class="hc-ico" style="--c:#f5b400" data-icon="note"></span>
-            <span class="font-semibold">Comentar</span>
-            <span class="text-xs2 text-muted">Notas, resaltados, subrayados y dibujos.</span>
-          </button>
-          <button class="home-card" data-start-tool="fill">
-            <span class="hc-ico" style="--c:#7b4cf0" data-icon="form"></span>
-            <span class="font-semibold">Rellenar formulario</span>
-            <span class="text-xs2 text-muted">Completa campos interactivos y guárdalos.</span>
-          </button>
-          <button class="home-card" data-start-tool="search">
-            <span class="hc-ico" style="--c:#1473e6" data-icon="search"></span>
-            <span class="font-semibold">Buscar en un PDF</span>
-            <span class="text-xs2 text-muted">Encuentra texto con resultados resaltados.</span>
-          </button>
-        </div>
-
-        <div class="flex flex-wrap gap-2 mt-5" aria-label="Convertir y combinar documentos">
-          <button id="homePdfWord" class="btn-secondary"><span data-icon="file"></span> PDF a Word</button>
-          <button id="homeWordPdf" class="btn-secondary"><span data-icon="file"></span> Word a PDF</button>
-          <button id="homeMerge" class="btn-secondary"><span data-icon="pages"></span> Unir PDF</button>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 mt-10 mb-3">
-          <h2 class="text-[1.125rem] font-bold mr-auto">Recientes</h2>
-          <div class="relative">
-            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle w-4 h-4" data-icon="search"></span>
-            <input id="recentFilter" class="field pl-8 w-[13.75rem]" type="search" placeholder="Buscar en recientes" aria-label="Buscar en recientes">
+      <div class="folio-home">
+        <div class="folio-home-intro">
+          <div>
+            <div class="folio-eyebrow"><span data-icon="file"></span> ESPACIO DE TRABAJO</div>
+            <h1>Tu escritorio PDF</h1>
+            <p>Abre, edita, organiza y prepara tus documentos en un solo lugar.</p>
           </div>
-          <button id="btnClearRecents" class="btn-quiet text-muted">Borrar recientes</button>
+          <div class="folio-private"><span data-icon="info"></span> Procesamiento local · Archivos privados</div>
         </div>
-        <div class="rounded-xl border border-line overflow-hidden">
+        <div class="folio-home-hero">
+          <button id="homeDrop" class="folio-drop">
+            <span class="folio-drop-icon" data-icon="upload"></span>
+            <span><strong>Abrir documentos PDF</strong><small>Selecciona uno o varios archivos, o arrástralos aquí.</small></span>
+            <span class="folio-drop-cta">Seleccionar archivos</span>
+          </button>
+          <div class="folio-home-quick">
+            <button id="homeMerge" class="folio-quick" style="--tool:#4338ca"><span class="folio-tool-icon" data-icon="pages"></span><span><strong>Unir PDF</strong><small>Combina fichas y documentos</small></span></button>
+            <button id="homeNumber" class="folio-quick" style="--tool:#be185d"><span class="folio-tool-icon" data-icon="numbers"></span><span><strong>Numerar páginas</strong><small>Foliado, color y posición</small></span></button>
+          </div>
+        </div>
+        <h2 class="folio-section-title">Herramientas rápidas</h2>
+        <div class="folio-quick-grid">
+          <button class="folio-quick" data-start-tool="note" style="--tool:#b45309"><span class="folio-tool-icon" data-icon="note"></span><span><strong>Comentar</strong><small>Notas y resaltados</small></span></button>
+          <button class="folio-quick" data-start-tool="fill" style="--tool:#7c3aed"><span class="folio-tool-icon" data-icon="form"></span><span><strong>Rellenar formulario</strong><small>Campos interactivos</small></span></button>
+          <button class="folio-quick" data-start-tool="search" style="--tool:#0369a1"><span class="folio-tool-icon" data-icon="search"></span><span><strong>Buscar texto</strong><small>Encuentra palabras</small></span></button>
+          <button id="homePdfWord" class="folio-quick" style="--tool:#185abd"><span class="folio-tool-icon" data-icon="file"></span><span><strong>PDF a Word</strong><small>Convierte documentos</small></span></button>
+          <button id="homeWordPdf" class="folio-quick" style="--tool:#c2410c"><span class="folio-tool-icon" data-icon="file"></span><span><strong>Word a PDF</strong><small>Exporta archivos DOCX</small></span></button>
+        </div>
+        <div class="folio-recent-heading">
+          <div><h2>Documentos recientes</h2><p id="recentTotal" aria-live="polite"></p></div>
+          <div class="folio-recent-controls">
+            <div class="relative"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle w-4 h-4" data-icon="search"></span><input id="recentFilter" class="field pl-8" type="search" placeholder="Buscar documentos" aria-label="Buscar en recientes"></div>
+            <button id="btnClearRecents" class="btn-quiet text-muted"><span data-icon="trash"></span> Borrar recientes</button>
+          </div>
+        </div>
+        <div class="folio-recent-table rounded-xl border border-line overflow-hidden">
           <div class="hidden sm:grid grid-cols-[1fr_110px_160px_90px_40px] gap-3 px-4 h-9 items-center text-xs2 font-semibold text-muted bg-hover/60 border-b border-line">
             <span>Nombre</span><span>Páginas</span><span>Abierto</span><span>Tamaño</span><span></span>
           </div>
           <div id="recentList" role="list"></div>
-          <div id="recentEmpty" class="px-4 py-12 text-center text-muted" hidden>
-            <div class="mx-auto mb-2 w-10 h-10 text-subtle" data-icon="clock"></div>
-            Aún no hay archivos recientes. Abre un PDF para empezar.
+          <div id="recentEmpty" class="px-4 py-12 text-center text-muted" hidden><div class="mx-auto mb-2 w-10 h-10 text-subtle" data-icon="clock"></div> Aún no hay archivos recientes. Abre un PDF para empezar.</div>
+          <div id="recentPager" class="folio-pager" hidden>
+            <span id="recentRange" aria-live="polite"></span>
+            <div class="folio-pager-controls">
+              <label>Filas <select id="recentPageSize" class="field" aria-label="Archivos por página"><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></label>
+              <nav id="recentPageButtons" aria-label="Páginas de documentos recientes"></nav>
+            </div>
           </div>
         </div>
       </div>
