@@ -39,13 +39,16 @@ async function organizePages() {
         <button class="btn-secondary disabled:opacity-40" data-insert disabled>Insertar</button>
       </div>
     </div>
-    <p class="text-muted">Selecciona una página. Los archivos se insertan después de ella.</p>
+    <p class="text-muted">Selecciona una o varias páginas con las casillas. Usa Mayús para seleccionar un intervalo. Los archivos se insertan después de la última página seleccionada.</p>
     <div class="flex flex-wrap gap-1 items-center p-2 bg-app rounded-lg" aria-label="Acciones de página">
-      <button class="btn-quiet disabled:opacity-40" data-action="up">Subir</button>
-      <button class="btn-quiet disabled:opacity-40" data-action="down">Bajar</button>
+      <button class="btn-quiet" data-action="all">Seleccionar todo</button>
+      <button class="btn-quiet" data-action="none">Limpiar selección</button>
+      <button class="btn-quiet disabled:opacity-40" data-action="up">↑ Subir</button>
+      <button class="btn-quiet disabled:opacity-40" data-action="down">↓ Bajar</button>
       <button class="btn-quiet disabled:opacity-40" data-action="rotate">Girar 90°</button>
       <button class="btn-quiet disabled:opacity-40" data-action="blank">Página en blanco</button>
       <button class="btn-quiet disabled:opacity-40" data-action="remove">Quitar</button>
+      <label class="flex items-center gap-1">Mover al puesto <input data-destination type="number" min="1" class="field" style="width:5rem" value="1"></label><button class="btn-secondary" data-action="move">Mover</button>
       <span class="text-muted ml-auto" data-count role="status"></span>
     </div>
     <ol class="divide-y divide-line border border-line rounded-lg max-h-[45vh] overflow-auto focus:outline-none" aria-label="Páginas del PDF"></ol>
@@ -58,10 +61,14 @@ async function organizePages() {
   const orderResult = await modal({
     title: "Organizar páginas", body, width: 760,
     onOpen(_, close) {
-      const list = $("ol", body), input = $("input", body), apply = $("[data-apply]", body);
+      const list = $("ol", body), input = $('input[type="file"]', body), apply = $("[data-apply]", body);
       const select = $("select", body), insert = $("[data-insert]", body), error = $("[data-error]", body);
       const buttons = Object.fromEntries([...body.querySelectorAll("[data-action]")].map((b) => [b.dataset.action, b]));
       let selected = Math.max(0, Math.min(tab.page - 1, order.length - 1)), busy = false;
+      let chosen = new Set([order[selected]]), anchor = order[selected];
+      const positions = () => order.map((p,i) => chosen.has(p) ? i : -1).filter(i => i >= 0);
+      const selectOnly = i => { selected = i; chosen = new Set(order[i] ? [order[i]] : []); anchor = order[i]; };
+      const destination = $("[data-destination]", body);
       for (const [index, open] of otherTabs.entries()) select.add(new Option(open.name, String(index)));
       observer = new IntersectionObserver((entries) => {
         for (const { target, isIntersecting } of entries) {
@@ -73,10 +80,16 @@ async function organizePages() {
         }
       }, { root: list });
       function updateControls() {
-        buttons.up.disabled = busy || selected === 0;
-        buttons.down.disabled = busy || selected >= order.length - 1;
-        buttons.rotate.disabled = buttons.blank.disabled = busy;
-        buttons.remove.disabled = busy || order.length <= 1;
+        const picked = positions();
+        buttons.up.disabled = busy || !picked.some(i => i > 0 && !chosen.has(order[i-1]));
+        buttons.down.disabled = busy || !picked.some(i => i < order.length-1 && !chosen.has(order[i+1]));
+        buttons.rotate.disabled = buttons.blank.disabled = busy || !picked.length;
+        buttons.remove.disabled = busy || !picked.length || picked.length === order.length;
+        buttons.all.disabled = busy || picked.length === order.length;
+        buttons.none.disabled = busy || !picked.length;
+        buttons.move.disabled = destination.disabled = busy || !picked.length || picked.length === order.length;
+        destination.max = Math.max(1,order.length-picked.length+1);
+        if (+destination.value > +destination.max) destination.value = destination.max;
         apply.disabled = busy || (order.length === tab.numPages && order.every((page, index) =>
           page.source === current && page.index === index && !page.rotation));
         const notice = $("[data-forms]", body);
@@ -87,13 +100,14 @@ async function organizePages() {
           : "Los campos rellenados del PDF insertado se incorporan como contenido fijo.";
         input.disabled = select.disabled = busy;
         insert.disabled = busy || !select.value;
-        $("[data-count]", body).textContent = busy ? "Leyendo archivos…" : `${order.length} pág.`;
+        $("[data-count]", body).textContent = busy ? "Leyendo archivos…" : `${picked.length} seleccionadas · ${order.length} pág.`;
       }
 
       function render(scroll = false, focus = false) {
         observer.disconnect();
-        const rows = order.map(({ source, index, rotation }, position) => {
-          const row = html(`<li><button class="flex items-center gap-3 text-left w-full p-2 hover:bg-hover aria-pressed:bg-sel" aria-pressed="${position === selected}">
+        const rows = order.map((entry, position) => {
+          const { source, index, rotation } = entry;
+          const row = html(`<li class="flex items-center gap-1" style="background:${chosen.has(entry) ? "var(--c-sel)" : "transparent"}"><input type="checkbox" aria-label="Seleccionar página ${position+1}" style="margin-left:12px;width:18px;height:18px;accent-color:var(--c-accent);flex:none" ${chosen.has(entry) ? "checked" : ""} ${busy ? "disabled" : ""}><button class="flex items-center gap-3 text-left w-full p-2 hover:bg-hover aria-pressed:bg-sel" aria-pressed="${chosen.has(entry)}">
             <span class="w-8 shrink-0 text-center text-muted tabular-nums" data-position></span>
             <span class="w-10 h-12 shrink-0 border border-line bg-app grid place-items-center rounded overflow-hidden" data-preview></span>
             <span class="flex-1 min-w-0 break-words" data-name></span>
@@ -108,7 +122,23 @@ async function organizePages() {
             $("[data-preview]", row).append(image);
             observer.observe(image);
           } else $("[data-preview]", row).innerHTML = icon("file", "w-4 h-4 text-muted");
-          $("button", row).onclick = () => { if (!busy) { selected = position; render(false, true); } };
+          const choose = (event, toggle) => {
+            if (busy) return;
+            if (event.shiftKey && order.includes(anchor)) {
+              const a = order.indexOf(anchor);
+              if (!toggle && !event.metaKey && !event.ctrlKey) chosen.clear();
+              for (let i=Math.min(a,position);i<=Math.max(a,position);i++) chosen.add(order[i]);
+            } else if (toggle || event.metaKey || event.ctrlKey) {
+              if (chosen.has(entry)) chosen.delete(entry); else chosen.add(entry);
+              anchor = entry;
+            } else { chosen = new Set([entry]); anchor = entry; }
+            selected = chosen.size ? Math.max(...positions()) : position;
+            render(false,false);
+            const nextRow = list.children[position];
+            $(toggle ? "input" : "button", nextRow)?.focus({preventScroll:true});
+          };
+          $("button", row).onclick = e => choose(e,false);
+          $("input", row).onclick = e => choose(e,true);
           return row;
         });
         list.replaceChildren(...rows);
@@ -119,7 +149,16 @@ async function organizePages() {
 
       for (const [action, button] of Object.entries(buttons)) {
         button.onclick = () => {
-          if (action === "blank") {
+          if (busy) return;
+          if (action === "all") { chosen = new Set(order); selected = order.length-1; }
+          else if (action === "none") { chosen.clear(); }
+          else if (action === "move") {
+            const target = destination.valueAsNumber;
+            if (!Number.isInteger(target) || target < 1 || target > order.length-chosen.size+1) { destination.reportValidity(); return; }
+            const block = order.filter(p => chosen.has(p)), rest = order.filter(p => !chosen.has(p));
+            rest.splice(target-1,0,...block); order.splice(0,order.length,...rest);
+            selected = target+block.length-2;
+          } else if (action === "blank") {
             const reference = order[selected];
             const pageNumber = reference.source === current ? reference.index + 1 : tab.page;
             const rotation = reference.source === current ? reference.rotation : 0;
@@ -134,14 +173,16 @@ async function organizePages() {
               },
             };
             order.splice(++selected, 0, { source: blank, index: 0, rotation: 0 });
+            selectOnly(selected);
           } else if (action === "remove") {
-            order.splice(selected, 1);
-            selected = Math.min(selected, order.length - 1);
-          } else if (action === "rotate") order[selected].rotation = (order[selected].rotation + 90) % 360;
+            const first = positions()[0];
+            for (let i=order.length-1;i>=0;i--) if(chosen.has(order[i])) order.splice(i,1);
+            selectOnly(Math.min(first,order.length-1));
+          } else if (action === "rotate") { for(const p of chosen) p.rotation = (p.rotation+90)%360; }
           else {
-            const next = selected + (action === "up" ? -1 : 1);
-            [order[selected], order[next]] = [order[next], order[selected]];
-            selected = next;
+            if(action === "up") { for(let i=1;i<order.length;i++) if(chosen.has(order[i])&&!chosen.has(order[i-1])) [order[i-1],order[i]]=[order[i],order[i-1]]; }
+            else { for(let i=order.length-2;i>=0;i--) if(chosen.has(order[i])&&!chosen.has(order[i+1])) [order[i+1],order[i]]=[order[i],order[i+1]]; }
+            selected = Math.max(...positions());
           }
           render(true);
         };
@@ -162,6 +203,7 @@ async function organizePages() {
               const pages = pagesOf({ name: file.name, read: async () => bytes }, pdf.getPageCount());
               order.splice(selected + 1, 0, ...pages);
               selected += pages.length;
+              selectOnly(selected);
             } catch {
               failures.push(file.name);
             }
@@ -179,6 +221,7 @@ async function organizePages() {
         const pages = pagesOf({ name: sourceTab.name, read: () => sourceTab.buildBytes() }, sourceTab.numPages);
         order.splice(selected + 1, 0, ...pages);
         selected += pages.length;
+              selectOnly(selected);
         select.value = "";
         render(true);
       };
