@@ -52,9 +52,14 @@ html.dark {
 
 @layer base {
   html, body { height: 100%; }
+  /* Toda la interfaz está en rem: este tamaño base la escala en pantallas grandes. */
+  html { font-size: 16px; }
+  @media (min-width: 1280px) { html { font-size: 18px; } }
+  @media (min-width: 1536px) { html { font-size: 19px; } }
+  @media (min-width: 1920px) { html { font-size: 20px; } }
   body {
     @apply bg-app text-ink font-sans antialiased overflow-hidden;
-    font-size: 14px;
+    font-size: 0.875rem;
     -webkit-tap-highlight-color: transparent;
   }
   button { -webkit-user-select: none; user-select: none; }
@@ -66,13 +71,13 @@ html.dark {
 @layer components {
   /* Botón de icono (barras de herramientas) */
   .ibtn {
-    @apply inline-flex items-center justify-center h-8 min-w-[32px] rounded-md text-ink transition-colors duration-100 shrink-0;
+    @apply inline-flex items-center justify-center h-8 min-w-[2rem] rounded-md text-ink transition-colors duration-100 shrink-0;
   }
   .ibtn:hover:not(:disabled) { @apply bg-hover; }
   .ibtn:active:not(:disabled) { @apply bg-press; }
   .ibtn:disabled { @apply opacity-40 cursor-default; }
   .ibtn[aria-pressed="true"], .ibtn.is-on { @apply bg-sel text-accent; }
-  .ibtn svg { width: 18px; height: 18px; }
+  .ibtn svg { width: 1.125rem; height: 1.125rem; }
 
   /* Botones de texto estilo Spectrum */
   .btn { @apply inline-flex items-center justify-center gap-1.5 h-8 px-4 rounded-full text-sm2 font-semibold transition-colors duration-100 whitespace-nowrap; }
@@ -93,38 +98,38 @@ html.dark {
   .gtab.is-active::after { content: ""; @apply absolute left-2 right-2 bottom-0 h-[2px] rounded bg-ink; }
 
   .doctab {
-    @apply relative flex items-center gap-2 h-9 pl-3 pr-1.5 max-w-[220px] min-w-[120px] rounded-lg text-sm2 text-ink shrink-0 cursor-pointer select-none;
+    @apply relative flex items-center gap-2 h-9 pl-3 pr-1.5 max-w-[13.75rem] min-w-[7.5rem] rounded-lg text-sm2 text-ink shrink-0 cursor-pointer select-none;
   }
   .doctab:hover { @apply bg-hover; }
   .doctab.is-active { @apply bg-canvas; }
-  .doctab .x { @apply ibtn h-6 min-w-[24px] w-6 rounded; }
-  .doctab .x svg { width: 14px; height: 14px; }
+  .doctab .x { @apply ibtn h-6 min-w-[1.5rem] w-6 rounded; }
+  .doctab .x svg { width: 0.875rem; height: 0.875rem; }
 
   /* Menús emergentes */
   .menu {
-    @apply fixed z-[80] min-w-[220px] py-1.5 rounded-lg bg-panel border border-line shadow-pop text-sm2;
+    @apply fixed z-[80] min-w-[13.75rem] py-1.5 rounded-lg bg-panel border border-line shadow-pop text-sm2;
   }
   .menu-item {
     @apply flex items-center gap-2.5 w-full h-8 px-3 text-left text-ink cursor-default;
   }
   .menu-item:hover:not(:disabled), .menu-item.is-focus { @apply bg-hover; }
   .menu-item:disabled { @apply opacity-40; }
-  .menu-item svg { width: 16px; height: 16px; @apply text-muted shrink-0; }
+  .menu-item svg { width: 1rem; height: 1rem; @apply text-muted shrink-0; }
   .menu-item .kbd { @apply ml-auto pl-6 text-2xs text-subtle; }
   .menu-item .check { @apply w-4 shrink-0 text-accent; }
   .menu-sep { @apply my-1.5 border-t border-line; }
   .menu-label { @apply px-3 pt-1.5 pb-1 text-2xs font-semibold uppercase tracking-wide text-subtle; }
 
   /* Paneles laterales */
-  .panel-title { @apply flex items-center h-11 px-4 text-[15px] font-semibold shrink-0; }
+  .panel-title { @apply flex items-center h-11 px-4 text-[0.9375rem] font-semibold shrink-0; }
   .rail-btn { @apply ibtn h-9 w-9; }
 
   .home-card {
-    @apply flex flex-col items-start gap-1.5 min-h-[150px] p-4 rounded-xl border border-line bg-panel text-left transition-shadow;
+    @apply flex flex-col items-start gap-1.5 min-h-[9.375rem] p-4 rounded-xl border border-line bg-panel text-left transition-shadow;
   }
   .home-card:hover { @apply shadow-float; }
   .hc-ico { @apply w-10 h-10 rounded-lg flex items-center justify-center text-white mb-1; background: var(--c); }
-  .hc-ico svg { width: 22px; height: 22px; }
+  .hc-ico svg { width: 1.375rem; height: 1.375rem; }
 
   .field { @apply h-8 px-2.5 rounded-md border border-line bg-panel text-sm2 outline-none; }
   .field:focus { border-color: var(--c-accent); box-shadow: 0 0 0 1px var(--c-accent); }
@@ -203,7 +208,7 @@ html.dark {
 .bm-row:hover { @apply bg-hover; }
 .bm-row.is-current { @apply bg-sel; }
 .bm-toggle { @apply w-5 h-5 flex items-center justify-center shrink-0 text-muted rounded; }
-.bm-toggle svg { width: 12px; height: 12px; transition: transform .12s; }
+.bm-toggle svg { width: 0.75rem; height: 0.75rem; transition: transform .12s; }
 .bm-node.is-open > .bm-row .bm-toggle svg { transform: rotate(90deg); }
 .bm-node:not(.is-open) > .bm-children { display: none; }
 

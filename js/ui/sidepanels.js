@@ -211,10 +211,10 @@ function card(tab, a) {
         <div class="text-xs2 font-semibold truncate">${esc(a.author || "Usuario")}</div>
         <div class="text-2xs text-muted">${TYPE_LABEL[a.type]} · Pág. ${a.page} · ${formatWhen(Date.parse(a.modified))}</div>
       </div>
-      <button class="ibtn h-7 min-w-[28px]" data-menu aria-label="Opciones">${icon("more")}</button>
+      <button class="ibtn h-7 min-w-[1.75rem]" data-menu aria-label="Opciones">${icon("more")}</button>
     </div>
     ${a.text ? `<div class="mt-2 text-xs2 text-muted border-l-2 pl-2 line-clamp-3" style="border-color:${a.color}">${esc(a.text)}</div>` : ""}
-    <textarea class="mt-2 w-full resize-none rounded-md border border-transparent hover:border-line focus:border-accent outline-none px-2 py-1 text-sm2 min-h-[32px]" rows="1" placeholder="Añadir comentario…">${esc(a.contents)}</textarea>
+    <textarea class="mt-2 w-full resize-none rounded-md border border-transparent hover:border-line focus:border-accent outline-none px-2 py-1 text-sm2 min-h-[2rem]" rows="1" placeholder="Añadir comentario…">${esc(a.contents)}</textarea>
   </div>`);
   const ta = c.querySelector("textarea");
   const fit = () => { ta.style.height = "auto"; ta.style.height = `${ta.scrollHeight + 2}px`; };

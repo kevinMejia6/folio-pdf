@@ -74,7 +74,7 @@ export function icon(name, cls = "") {
 
 // Logotipo propio de Folio: hoja con esquina doblada y una "F" estilizada.
 export function logo(size = 28) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
+  return `<svg style="width:${size / 16}rem;height:${size / 16}rem" viewBox="0 0 32 32" aria-hidden="true">
     <defs><linearGradient id="flg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b6ff2"/><stop offset="1" stop-color="#6a3df0"/></linearGradient></defs>
     <rect x="1" y="1" width="30" height="30" rx="7" fill="url(#flg)"/>
     <path d="M10 7.5h8.5l4.5 4.5v12.5H10z" fill="#fff" opacity=".96"/>

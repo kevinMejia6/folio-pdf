@@ -54,9 +54,9 @@ function commentDetail() {
     body.innerHTML = ["note", "highlight", "underline", "strikeout", "draw", null, "select", "hand"].map((k) => k === null
       ? '<div class="menu-sep mx-2"></div>'
       : `<button class="flex items-center gap-3 w-full h-10 px-3 rounded-lg text-left text-sm2 ${app.tool === k ? "bg-sel text-accent font-semibold" : "hover:bg-hover"}" data-tool="${k}">
-          ${icon(TOOLS[k].icon, "w-[18px] h-[18px]")}<span>${TOOLS[k].label}</span>${TOOLS[k].key ? `<span class="ml-auto text-2xs text-subtle">${TOOLS[k].key}</span>` : ""}</button>`).join("")
+          ${icon(TOOLS[k].icon, "w-[1.125rem] h-[1.125rem]")}<span>${TOOLS[k].label}</span>${TOOLS[k].key ? `<span class="ml-auto text-2xs text-subtle">${TOOLS[k].key}</span>` : ""}</button>`).join("")
       + `<div class="menu-sep mx-2"></div>
-         <button class="flex items-center gap-3 w-full h-10 px-3 rounded-lg text-left text-sm2 hover:bg-hover" data-panel>${icon("comments", "w-[18px] h-[18px]")}Ver lista de comentarios</button>
+         <button class="flex items-center gap-3 w-full h-10 px-3 rounded-lg text-left text-sm2 hover:bg-hover" data-panel>${icon("comments", "w-[1.125rem] h-[1.125rem]")}Ver lista de comentarios</button>
          <p class="px-3 pt-3 text-2xs text-muted leading-relaxed">Para resaltar, subrayar o tachar, elige la herramienta y arrastra sobre el texto. También puedes seleccionar texto y usar el menú que aparece.</p>`;
   };
   render();

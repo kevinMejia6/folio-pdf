@@ -28,7 +28,7 @@ module.exports = {
         float: "0 1px 4px rgba(0,0,0,.12), 0 4px 16px rgba(0,0,0,.10)",
         pop: "0 2px 8px rgba(0,0,0,.16), 0 12px 32px rgba(0,0,0,.14)",
       },
-      fontSize: { "2xs": ["11px", "14px"], xs2: ["12px", "16px"], sm2: ["13px", "18px"] },
+      fontSize: { "2xs": ["0.6875rem", "0.875rem"], xs2: ["0.75rem", "1rem"], sm2: ["0.8125rem", "1.125rem"] },
     },
   },
   plugins: [],

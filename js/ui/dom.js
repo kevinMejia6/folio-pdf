@@ -75,7 +75,7 @@ let openMenuEl = null, openMenuCleanup = null;
 export function openMenu(anchor, items, { align = "left", minWidth } = {}) {
   closeMenu();
   const m = html('<div class="menu" role="menu"></div>');
-  if (minWidth) m.style.minWidth = `${minWidth}px`;
+  if (minWidth) m.style.minWidth = `${minWidth / 16}rem`;
   for (const it of items) {
     if (it.sep) { m.append(html('<div class="menu-sep"></div>')); continue; }
     if (it.header) { m.append(html(`<div class="menu-label">${esc(it.header)}</div>`)); continue; }
@@ -127,9 +127,9 @@ export const menuIsOpen = () => !!openMenuEl;
 export function modal({ title, body, buttons = [], width = 440, onOpen, dismissable = true }) {
   return new Promise((resolve) => {
     const back = html(`<div class="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4">
-      <div class="w-full rounded-xl bg-panel border border-line shadow-pop flex flex-col max-h-[90vh]" role="dialog" aria-modal="true" aria-label="${esc(title)}" style="max-width:${width}px">
+      <div class="w-full rounded-xl bg-panel border border-line shadow-pop flex flex-col max-h-[90vh]" role="dialog" aria-modal="true" aria-label="${esc(title)}" style="max-width:${width / 16}rem">
         <div class="flex items-center justify-between px-6 pt-5 pb-3">
-          <h2 class="text-[18px] font-bold">${esc(title)}</h2>
+          <h2 class="text-[1.125rem] font-bold">${esc(title)}</h2>
           ${dismissable ? `<button class="ibtn -mr-2" data-close aria-label="Cerrar">${icon("x")}</button>` : ""}
         </div>
         <div class="px-6 pb-2 overflow-auto scroll-thin text-sm2" data-body></div>
@@ -192,7 +192,7 @@ export function toast(message, { type = "info", timeout = 3200 } = {}) {
     document.body.append(host);
   }
   const color = { info: "#3a3a3a", ok: "#268e6c", error: "#c9252d" }[type] || "#3a3a3a";
-  const t = html(`<div class="pointer-events-auto flex items-center gap-3 min-h-[40px] px-4 py-2 rounded-lg text-white text-sm2 shadow-pop max-w-[90vw]" style="background:${color}" role="status">${esc(message)}</div>`);
+  const t = html(`<div class="pointer-events-auto flex items-center gap-3 min-h-[2.5rem] px-4 py-2 rounded-lg text-white text-sm2 shadow-pop max-w-[90vw]" style="background:${color}" role="status">${esc(message)}</div>`);
   host.append(t);
   setTimeout(() => { t.style.transition = "opacity .2s"; t.style.opacity = "0"; setTimeout(() => t.remove(), 220); }, timeout);
 }
@@ -200,7 +200,7 @@ export function toast(message, { type = "info", timeout = 3200 } = {}) {
 /* Diálogo de progreso que se puede actualizar */
 export function progressDialog(title) {
   const back = html(`<div class="fixed inset-0 z-[90] flex items-center justify-center bg-black/30">
-    <div class="w-[340px] rounded-xl bg-panel border border-line shadow-pop p-6">
+    <div class="w-[21.25rem] rounded-xl bg-panel border border-line shadow-pop p-6">
       <div class="font-semibold mb-3">${esc(title)}</div>
       <div class="progress indeterminate"><i style="width:0"></i></div>
       <div class="mt-2 text-xs2 text-muted" data-msg>&nbsp;</div></div></div>`);
