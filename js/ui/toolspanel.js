@@ -31,9 +31,20 @@ const GROUPS = [
   ["Navegación", ["search", "pages", "props"]],
   ["Guardar e imprimir", ["save", "print"]]
 ];
+const TOOL_ALIASES = {"pageNumbers":"foliar folio numeracion correlativo numero azul","footer":"pie encabezado texto inferior numeracion","imagesPdf":"fotos imagen jpg jpeg png convertir combinar unir","merge":"juntar combinar fusionar fichas tecnicas","signature":"firmar rubrica","text":"modificar cambiar imagen texto","exportPages":"separar cortar extraer dividir","organize":"ordenar rotar eliminar insertar mover","save":"descargar exportar guardar","pdfWord":"docx convertir","wordPdf":"docx convertir","comment":"anotar subrayar resaltar","fill":"formulario completar","pages":"miniaturas marcadores","search":"encontrar buscar palabras"};
+const normalizeSearch = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function renderList() {
   const host = $("#toolsList");
-  host.innerHTML = GROUPS.map(([name, ids], i) => `
+  const terms = normalizeSearch($("#toolSearch")?.value || "").trim().split(/\s+/).filter(Boolean);
+  const groups = GROUPS.map(([name, ids]) => [name, ids.filter(id => {
+    const t = LIST.find(item => item.id === id);
+    const haystack = normalizeSearch([name, t.label, t.desc, TOOL_ALIASES[id] || ""].join(" "));
+    return terms.every(term => haystack.includes(term));
+  })]).filter(([, ids]) => ids.length);
+  const count = groups.reduce((sum, [, ids]) => sum + ids.length, 0);
+  $("#toolSearchStatus").textContent = terms.length ? count + (count === 1 ? " herramienta encontrada" : " herramientas encontradas") : "";
+  $("#clearToolSearch").hidden = !$("#toolSearch").value;
+  host.innerHTML = groups.map(([name, ids], i) => `
     <section aria-labelledby="tools-group-${i}" style="padding:5px 0 9px;border-bottom:1px solid var(--c-line);margin-bottom:8px">
       <h3 id="tools-group-${i}" class="text-muted font-semibold" style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;padding:6px 10px">${name}</h3>
       ${ids.map(id => LIST.find(t => t.id === id)).map(t => `
@@ -41,7 +52,7 @@ function renderList() {
         <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background:${t.color};color:#fff">${icon(t.icon, "w-5 h-5")}</span>
         <span class="min-w-0"><span class="block text-sm2 font-semibold">${t.label}</span><span class="block text-2xs text-muted truncate">${t.desc}</span></span>
       </button>`).join("")}
-    </section>`).join("");
+    </section>`).join("") || '<p class="text-muted" style="padding:16px 8px;text-align:center">No encontramos herramientas. Prueba otra palabra.</p>';
 }
 
 function detail(title, bodyEl) {
@@ -154,6 +165,22 @@ function run(id) {
 }
 
 export function initToolsPanel() {
+  const search = html(`<div style="position:sticky;top:0;z-index:5;background:var(--c-panel);padding:4px 12px 8px">
+    <div style="position:relative;display:flex;align-items:center">
+      <span style="position:absolute;left:10px;width:17px;height:17px;color:var(--c-muted);pointer-events:none">${icon("search")}</span>
+      <input id="toolSearch" type="search" class="field" placeholder="Buscar herramientas…" aria-label="Buscar herramientas" autocomplete="off" style="width:100%;height:2.25rem;padding-left:34px;padding-right:34px;border-radius:8px">
+      <button id="clearToolSearch" type="button" class="ibtn" aria-label="Limpiar búsqueda" style="position:absolute;right:2px;min-width:28px" hidden>${icon("x")}</button>
+    </div>
+    <div id="toolSearchStatus" role="status" class="text-muted" style="font-size:.72rem;padding-top:4px"></div>
+  </div>`);
+  $("#toolsList").before(search);
+  const input = $("#toolSearch");
+  input.addEventListener("input", renderList);
+  $("#clearToolSearch").onclick = () => { input.value = ""; renderList(); input.focus(); };
+  input.addEventListener("keydown", e => {
+    if (e.key === "Escape" && input.value) { e.stopPropagation(); input.value = ""; renderList(); }
+    if (e.key === "Enter") { e.preventDefault(); const matches = $("#toolsList").querySelectorAll("[data-open]"); if (matches.length === 1) matches[0].click(); }
+  });
   renderList();
   document.body.classList.toggle("no-field-highlight", !app.prefs.highlightFields);
   $("#toolsList").addEventListener("click", (e) => { const b = e.target.closest("[data-open]"); if (b) run(b.dataset.open); });
