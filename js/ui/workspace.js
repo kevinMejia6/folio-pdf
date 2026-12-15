@@ -18,7 +18,7 @@ async function askPassword(retry) {
  * Abre un PDF (bytes) en una pestaña nueva.
  * opts: { name, bytes:Uint8Array, handle?, recentId?, startTool? }
  */
-export async function openDocument({ name, bytes, handle = null, recentId = null, startTool = null }) {
+export async function openDocument({ name, bytes, handle = null, recentId = null, startTool = null, recovery = null }) {
   const busy = html(`<div class="doctab is-active opacity-70"><span class="truncate">${esc(name)}</span><span class="text-2xs text-muted">Abriendo…</span></div>`);
   tabsEl().append(busy);
   const tab = new DocumentTab({ name, bytes, handle, recentId });
@@ -33,13 +33,21 @@ export async function openDocument({ name, bytes, handle = null, recentId = null
     return null;
   }
   busy.remove();
+  if (recovery) {
+    tab.id = recovery.id;
+    tab.annots = recovery.annots || [];
+    tab.pendingView = recovery.view;
+    for (const [key, value] of Object.entries(recovery.forms || {})) tab.pdf.annotationStorage.setValue(key, value);
+    tab.annotsDirty = !!recovery.annotsDirty;
+    tab.formsDirty = !!recovery.formsDirty;
+  }
   app.tabs.push(tab);
   tab.mount($("#viewerHost"));
   app.bus.emit("tab-created", tab);
   tab.events.on("dirty", () => { renderTabs(); app.bus.emit("dirty", tab); });
   tab.events.on("ready", () => { if (startTool) actions.startTool?.(startTool); });
   activate(tab);
-  rememberRecent(tab, !recentId);
+  if (!recovery) rememberRecent(tab, !recentId);
   return tab;
 }
 

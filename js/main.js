@@ -3,6 +3,7 @@ import { app, actions } from "./core/state.js";
 import { $, $$, initTooltips, openMenu, promptDialog, modal, toast } from "./ui/dom.js";
 import { icon, logo } from "./ui/icons.js";
 import { activate, closeTab, renderTabs } from "./ui/workspace.js";
+import { initSession, restoreSession } from "./ui/session.js";
 import { initFiles } from "./ui/files.js";
 import { initHome } from "./ui/home.js";
 import { initViewerUI } from "./ui/viewer-ui.js";
@@ -137,13 +138,14 @@ function init() {
     if (app.tabs.some((t) => t.dirty)) { e.preventDefault(); e.returnValue = ""; }
   });
 
+  initSession();
   // Abrir un PDF pasado por URL (?file=ruta relativa del mismo origen), útil para pruebas.
   const f = new URLSearchParams(location.search).get("file");
   if (f && !/^[a-z]+:/i.test(f)) {
     fetch(f, { mode: "same-origin", redirect: "error" }).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
       .then((b) => import("./ui/workspace.js").then((m) => m.openDocument({ name: f.split("/").pop(), bytes: new Uint8Array(b) })))
       .catch((e) => toast(`No se pudo cargar ${f}: ${e.message}`, { type: "error" }));
-  }
+  } else { void restoreSession(); }
   window.folio = { app, actions }; // acceso de depuración / pruebas
 }
 
