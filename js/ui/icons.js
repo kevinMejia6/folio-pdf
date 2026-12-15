@@ -72,13 +72,7 @@ export function icon(name, cls = "") {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${cls}">${body}</svg>`;
 }
 
-// Logotipo propio de Folio: hoja con esquina doblada y una "F" estilizada.
+// Identidad BTECH PDF.
 export function logo(size = 28) {
-  return `<svg style="width:${size / 16}rem;height:${size / 16}rem" viewBox="0 0 32 32" aria-hidden="true">
-    <defs><linearGradient id="flg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b6ff2"/><stop offset="1" stop-color="#6a3df0"/></linearGradient></defs>
-    <rect x="1" y="1" width="30" height="30" rx="7" fill="url(#flg)"/>
-    <path d="M10 7.5h8.5l4.5 4.5v12.5H10z" fill="#fff" opacity=".96"/>
-    <path d="M18.5 7.5V12H23" fill="#c9d6ff"/>
-    <path d="M13.2 13h6.3M13.2 16.4h4.6M13.2 13v8.5" stroke="#3b5cf0" stroke-width="2" stroke-linecap="round" fill="none"/>
-  </svg>`;
+  return `<svg style="width:${size / 16}rem;height:${size / 16}rem" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#081d3d"/><path d="M0 330 512 110v290q0 112-112 112H112Q0 512 0 400Z" fill="#123d79"/><path d="M126 82h185l78 78v232a24 24 0 0 1-24 24H126a24 24 0 0 1-24-24V106a24 24 0 0 1 24-24Z" fill="#fff"/><path d="M311 82v78h78" fill="#86ddff"/><path d="M155 192h157M155 226h112" stroke="#1c5192" stroke-width="15" stroke-linecap="round"/><rect x="82" y="266" width="348" height="103" rx="22" fill="#e83e4c"/><text x="256" y="342" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="82" fill="#fff" letter-spacing="3">PDF</text><text x="256" y="467" text-anchor="middle" font-family="Arial,sans-serif" font-size="43" font-weight="800" letter-spacing="5" fill="#fff">BTECH</text></svg>`;
 }

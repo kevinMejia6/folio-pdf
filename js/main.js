@@ -5,6 +5,7 @@ import { icon, logo } from "./ui/icons.js";
 import { activate, closeTab, renderTabs } from "./ui/workspace.js";
 import { initSession, restoreSession } from "./ui/session.js";
 import { initFiles } from "./ui/files.js";
+import { initInstall, installApp } from "./ui/install.js";
 import { initHome } from "./ui/home.js";
 import { initViewerUI } from "./ui/viewer-ui.js";
 import { initSidePanels } from "./ui/sidepanels.js";
@@ -89,7 +90,7 @@ function mainMenu(anchor) {
         if (n != null && n.trim()) { app.prefs.author = n.trim().slice(0, 80); app.savePrefs(); toast("Nombre de autor actualizado", { type: "ok" }); }
       }, null, false),
       item("Atajos de teclado", "keyboard", () => actions.shortcuts(), "?", false),
-      item("Acerca de Folio", "help", about, null, false)
+      item("Acerca de BTECH PDF", "help", about, null, false)
     ]]
   ];
   const showGroup = (name, items) => openMenu(anchor, [
@@ -97,9 +98,10 @@ function mainMenu(anchor) {
     { sep: true }, { header: name }, ...items
   ], { minWidth: 300 });
   const showRoot = () => openMenu(anchor, [
-    { header: "Folio PDF · Menú principal" },
+    { header: "BTECH PDF · Menú principal" },
     item("Abrir PDF…", "folder", () => actions.open(), "Mod+O", false),
     item("Guardar", "save", () => actions.save(), "Mod+S"),
+    item("Instalar aplicación", "download", installApp, null, false),
     { sep: true }, { header: "Categorías" },
     ...groups.map(([name, ico, items]) => ({ label: name + "  ›", icon: ico, action: () => showGroup(name, items) }))
   ], { minWidth: 300 });
@@ -110,7 +112,7 @@ function about() {
   modal({
     title: "Acerca de Folio PDF",
     body: `<div class="flex items-start gap-4"><div class="shrink-0">${logo(48)}</div><div class="leading-relaxed text-muted">
-      <p><b class="text-ink">Folio PDF 1.0</b> — visor y anotador de PDF que funciona por completo en tu navegador.</p>
+      <p><b class="text-ink">BTECH PDF 1.0</b> — visor y anotador de PDF que funciona por completo en tu navegador.</p>
       <p class="mt-2">Renderizado con PDF.js (Mozilla, Apache 2.0) y guardado de anotaciones con pdf-lib (MIT). Tus archivos nunca salen de este equipo.</p></div></div>`,
     buttons: [{ label: "Cerrar", value: true, cls: "btn-primary" }],
   });
@@ -147,6 +149,7 @@ function init() {
   initTextEditing();
   initPageNumbers();
   initHome();
+  initInstall();
   initViewerUI();
   initAnnotUI();
   initSidePanels();

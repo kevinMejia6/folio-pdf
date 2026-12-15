@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "BTECH PDF",
+  "short_name": "BTECH PDF",
+  "description": "Editor, conversor y foliador PDF local.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#081d3d",
+  "icons": [
+    {
+      "src": "assets/btech-pdf-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/btech-pdf-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -84,7 +84,7 @@ export function activate(tab) {
   $("#homeView").hidden = !!tab;
   $("#docView").hidden = !tab;
   $("#tabHome").classList.toggle("is-active", !tab);
-  document.title = tab ? `${tab.name} — Folio PDF` : "Folio PDF";
+  document.title = tab ? `${tab.name} — BTECH PDF` : "BTECH PDF";
   renderTabs();
   app.bus.emit("active", tab);
   if (tab) requestAnimationFrame(() => tab.container.focus({ preventScroll: true }));

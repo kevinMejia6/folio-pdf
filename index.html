@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Folio PDF</title>
+  <title>BTECH PDF</title>
   <meta name="description" content="Visor y anotador de PDF que trabaja localmente en tu navegador.">
   <meta name="theme-color" content="#ffffff">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="BTECH PDF">
   <!-- Evita el parpadeo de tema antes de cargar los módulos -->
   <script>
     try {
@@ -27,7 +29,7 @@
       <span data-icon="menu"></span><span class="hidden lg:inline text-sm2 font-semibold">Menú</span>
     </button>
     <div class="hidden sm:flex items-center gap-2 pl-1 pr-2 select-none" id="brand">
-      <span data-logo></span><span class="font-bold text-[0.9375rem] tracking-tight">Folio</span>
+      <span data-logo></span><span class="font-bold text-[0.9375rem] tracking-tight">BTECH <span style="color:#e83e4c">PDF</span></span>
     </div>
     <nav class="flex items-center" aria-label="Secciones">
       <button id="tabHome" class="gtab is-active">Inicio</button>
@@ -51,7 +53,7 @@
             <h1>Tu escritorio PDF</h1>
             <p>Abre, edita, organiza y prepara tus documentos en un solo lugar.</p>
           </div>
-          <div class="folio-private"><span data-icon="info"></span> Procesamiento local · Archivos privados</div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.65rem"><button id="homeInstall" class="btn-primary"><span data-icon="download"></span> Instalar aplicación</button><div class="folio-private"><span data-icon="info"></span> Procesamiento local · Archivos privados</div></div>
         </div>
         <div class="folio-home-hero">
           <button id="homeDrop" class="folio-drop">
