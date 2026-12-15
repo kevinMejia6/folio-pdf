@@ -79,7 +79,7 @@ function thumbsFor(tab) {
         <label class="text-xs2">Puesto <input data-dest type="number" min="1" value="1" class="field" style="width:3.5rem"></label>
         <button type="button" class="btn-secondary" data-move>Mover</button>
       </div>
-      <p class="text-2xs text-muted">Marca varias páginas o usa Mayús. Arrastra para moverlas antes o después de otra página.</p>
+      <p class="text-2xs text-muted">Marca varias páginas y arrastra cualquiera de las seleccionadas. La línea azul indica dónde quedará el bloque.</p>
     </div>
     <div data-grid class="flex-1 min-h-0 overflow-auto scroll-thin px-3 py-2 grid grid-cols-2 gap-x-2 content-start"></div>
   </div>`);
@@ -145,27 +145,81 @@ function thumbsFor(tab) {
       const node=$(".thumb",wrap);
       $("input",wrap).onclick=e=>choose(i,e,true);
       node.onclick=e=>choose(i,e,false);
-      node.addEventListener("dragstart",e=>{
-        if(busy||tab.changingContent){e.preventDefault();return;}
-        if(!selected.has(i)){selected.clear();selected.add(i);anchor=i;refresh();}
-        dragging=true;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain","btech-pages");
-      });
-      node.addEventListener("dragend",()=>{dragging=false;clearDrop();});
-      wrap.addEventListener("dragover",e=>{
-        if(!dragging||busy||selected.has(i))return;
-        e.preventDefault();e.dataTransfer.dropEffect="move";clearDrop();
-        const r=wrap.getBoundingClientRect(), before=e.clientY<r.top+r.height/2;
-        wrap.dataset.dropEdge=before?"before":"after";
-        wrap.style.boxShadow=before?"inset 0 3px var(--c-accent)":"inset 0 -3px var(--c-accent)";
-      });
-      wrap.addEventListener("dragleave",e=>{if(!wrap.contains(e.relatedTarget)){wrap.style.boxShadow="";delete wrap.dataset.dropEdge;}});
-      wrap.addEventListener("drop",e=>{
-        if(!dragging||busy)return;
-        e.preventDefault();e.stopPropagation();dragging=false;
-        const edge=wrap.dataset.dropEdge;clearDrop();
-        if(!edge||selected.has(i))return;
-        const rest=sequence().filter(p=>!selected.has(p));
-        moveBlock(rest.indexOf(i)+1+(edge==="after"?1:0));
+      wrap.dataset.thumbPage=String(i);
+      node.style.cursor="grab";
+      node.style.userSelect="none";
+      node.draggable=false;
+      node.addEventListener("dragstart",e=>e.preventDefault());
+      node.addEventListener("pointerdown",e=>{
+        if(e.button!==0||e.pointerType==="touch"||busy||tab.changingContent||e.shiftKey||e.metaKey||e.ctrlKey)return;
+        const startX=e.clientX,startY=e.clientY,pointer=e.pointerId;
+        let ghost=null,target=null,edge=null,raf=0,x=startX,y=startY;
+        const finish=()=>{
+          window.removeEventListener("pointermove",move,true);
+          window.removeEventListener("pointerup",up,true);
+          window.removeEventListener("pointercancel",cancel,true);
+          window.removeEventListener("keydown",key,true);
+          window.removeEventListener("blur",cancel);
+          cancelAnimationFrame(raf);ghost?.remove();clearDrop();
+          root.style.cursor="";node.style.cursor="grab";dragging=false;
+        };
+        const locate=()=>{
+          clearDrop();target=null;edge=null;
+          const bounds=grid.getBoundingClientRect();
+          if(x<bounds.left||x>bounds.right||y<bounds.top||y>bounds.bottom)return;
+          const candidates=[...grid.querySelectorAll("[data-thumb-page]")].filter(el=>!selected.has(+el.dataset.thumbPage));
+          let best=Infinity;
+          for(const el of candidates){
+            const r=el.getBoundingClientRect();
+            if(r.bottom<bounds.top||r.top>bounds.bottom)continue;
+            const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);
+            const d=dx*dx+dy*dy;
+            if(d<best){best=d;target=el;}
+          }
+          if(!target)return;
+          const r=target.getBoundingClientRect();
+          edge=x<r.left+r.width/2?"before":"after";
+          target.dataset.dropEdge=edge;
+          target.style.boxShadow=edge==="before"?"inset 4px 0 var(--c-accent)":"inset -4px 0 var(--c-accent)";
+        };
+        const tick=()=>{
+          if(!dragging)return;
+          const r=grid.getBoundingClientRect();
+          if(x>=r.left&&x<=r.right){
+            const delta=y>=r.top&&y<r.top+40?-12:y<=r.bottom&&y>r.bottom-40?12:0;
+            if(delta){grid.scrollTop+=delta;locate();}
+          }
+          raf=requestAnimationFrame(tick);
+        };
+        const move=ev=>{
+          if(ev.pointerId!==pointer)return;
+          x=ev.clientX;y=ev.clientY;
+          if(!dragging){
+            if(Math.hypot(x-startX,y-startY)<5)return;
+            if(!selected.has(i)){selected.clear();selected.add(i);anchor=i;refresh();}
+            dragging=true;root.style.cursor="grabbing";node.style.cursor="grabbing";
+            ghost=document.createElement("div");
+            ghost.style.cssText="position:fixed;z-index:1000;pointer-events:none;background:#1746a2;color:white;padding:9px 13px;border-radius:8px;box-shadow:0 6px 20px #0004;font-weight:600";
+            ghost.textContent=selected.size+(selected.size===1?" página":" páginas");
+            document.body.append(ghost);raf=requestAnimationFrame(tick);
+          }
+          ev.preventDefault();ghost.style.left=(x+14)+"px";ghost.style.top=(y+14)+"px";locate();
+        };
+        const suppress=()=>{const stop=ev=>{ev.preventDefault();ev.stopImmediatePropagation();};node.addEventListener("click",stop,{capture:true,once:true});setTimeout(()=>node.removeEventListener("click",stop,true),0);};
+        const up=ev=>{
+          if(ev.pointerId!==pointer)return;
+          const was=dragging,p=target?+target.dataset.thumbPage:null,side=edge;
+          if(was){ev.preventDefault();suppress();}
+          finish();
+          if(was&&p!==null&&side){const rest=sequence().filter(n=>!selected.has(n));moveBlock(rest.indexOf(p)+1+(side==="after"?1:0));}
+        };
+        const cancel=()=>{if(dragging)suppress();finish();};
+        const key=ev=>{if(ev.key==="Escape")cancel();};
+        window.addEventListener("pointermove",move,true);
+        window.addEventListener("pointerup",up,true);
+        window.addEventListener("pointercancel",cancel,true);
+        window.addEventListener("keydown",key,true);
+        window.addEventListener("blur",cancel);
       });
       frag.append(wrap);io.observe(node);
     }
