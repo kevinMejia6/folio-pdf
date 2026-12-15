@@ -69,7 +69,7 @@ function thumbsFor(tab) {
   const root = html(`<div class="absolute inset-0 flex flex-col">
     <div style="padding:8px;border-bottom:1px solid var(--c-line);display:flex;flex-direction:column;gap:6px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
-        <span data-selected role="status" class="text-xs2 text-muted"></span>
+        <span data-selected role="status" class="text-xs2 text-muted"></span><button type="button" class="ibtn" data-expand aria-label="Vista amplia de páginas" title="Vista amplia de páginas">${icon("fullscreen")}</button>
         <button type="button" class="btn-quiet" data-all>Todo</button>
         <button type="button" class="btn-quiet" data-clear>Limpiar</button>
       </div>
@@ -128,6 +128,7 @@ function thumbsFor(tab) {
     if(!block.length || !Number.isInteger(position) || position<1 || position>rest.length+1) return;
     rest.splice(position-1,0,...block); void commit(rest);
   }
+  $("[data-expand]",root).onclick=()=>actions.organizePages();
   $("[data-all]",root).onclick=()=>{sequence().forEach(p=>selected.add(p));refresh();};
   $("[data-clear]",root).onclick=()=>{selected.clear();anchor=null;refresh();};
   $("[data-move]",root).onclick=()=>{if(dest.reportValidity())moveBlock(dest.valueAsNumber);};
