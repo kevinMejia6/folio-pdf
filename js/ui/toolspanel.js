@@ -5,22 +5,22 @@ import { icon } from "./icons.js";
 import { TOOLS } from "./viewer-ui.js";
 
 const LIST = [
-  { id: "comment", label: "Comentar", desc: "Notas, resaltados y dibujos", icon: "note", color: "#f5a400" },
-  { id: "fill", label: "Rellenar formulario", desc: "Completa los campos del PDF", icon: "form", color: "#7b4cf0" },
-  { id: "text", label: "Editar PDF", desc: "Haz clic para editar texto o imágenes", icon: "text", color: "#1473e6" },
-  { id: "footer", label: "Pie de página", desc: "Texto y numeración en varias páginas", icon: "footer", color: "#0d9488" },
-  { id: "pageNumbers", label: "Numerar páginas", desc: "Formato, posición y primer número", icon: "numbers", color: "#0d9488" },
-  { id: "signature", label: "Agregar firma", desc: "Imagen PNG o JPG", icon: "draw", color: "#7b4cf0" },
-  { id: "pdfWord", label: "PDF a Word", desc: "Conserva diseño o edita texto", icon: "file", color: "#1473e6" },
-  { id: "wordPdf", label: "Word a PDF", desc: "Convierte un archivo DOCX", icon: "file", color: "#1473e6" },
-  { id: "organize", label: "Organizar páginas", desc: "Inserta, mueve, gira o quita páginas", icon: "layout", color: "#0d9488" },
-  { id: "exportPages", label: "Extraer o dividir PDF", desc: "Exporta páginas o partes del PDF", icon: "pages", color: "#0d9488" },
-  { id: "merge", label: "Unir PDF", desc: "Combina varios documentos", icon: "pages", color: "#0d9488" },
-  { id: "search", label: "Buscar texto", desc: "Encuentra palabras o frases", icon: "search", color: "#1473e6" },
-  { id: "pages", label: "Ver páginas", desc: "Miniaturas y marcadores", icon: "pages", color: "#0d9488" },
-  { id: "print", label: "Imprimir", desc: "Con comentarios y formularios", icon: "print", color: "#4b5563" },
-  { id: "save", label: "Guardar con cambios", desc: "Descarga el PDF modificado", icon: "download", color: "#16a34a" },
-  { id: "props", label: "Propiedades", desc: "Metadatos del documento", icon: "info", color: "#64748b" },
+  { id: "comment", label: "Comentar", desc: "Notas, resaltados y dibujos", icon: "note", color: "#B45309" },
+  { id: "fill", label: "Rellenar formulario", desc: "Completa los campos del PDF", icon: "form", color: "#7C3AED" },
+  { id: "text", label: "Editar PDF", desc: "Haz clic para editar texto o imágenes", icon: "text", color: "#2563EB" },
+  { id: "footer", label: "Pie de página", desc: "Texto y numeración en varias páginas", icon: "footer", color: "#0F766E" },
+  { id: "pageNumbers", label: "Numerar páginas", desc: "Formato, posición y primer número", icon: "numbers", color: "#BE185D" },
+  { id: "signature", label: "Agregar firma", desc: "Imagen PNG o JPG", icon: "draw", color: "#9333EA" },
+  { id: "pdfWord", label: "PDF a Word", desc: "Conserva diseño o edita texto", icon: "file", color: "#185ABD" },
+  { id: "wordPdf", label: "Word a PDF", desc: "Convierte un archivo DOCX", icon: "file", color: "#C2410C" },
+  { id: "organize", label: "Organizar páginas", desc: "Inserta, mueve, gira o quita páginas", icon: "layout", color: "#047857" },
+  { id: "exportPages", label: "Extraer o dividir PDF", desc: "Exporta páginas o partes del PDF", icon: "pages", color: "#A16207" },
+  { id: "merge", label: "Unir PDF", desc: "Combina varios documentos", icon: "pages", color: "#4338CA" },
+  { id: "search", label: "Buscar texto", desc: "Encuentra palabras o frases", icon: "search", color: "#0369A1" },
+  { id: "pages", label: "Ver páginas", desc: "Miniaturas y marcadores", icon: "pages", color: "#475569" },
+  { id: "print", label: "Imprimir", desc: "Con comentarios y formularios", icon: "print", color: "#52525B" },
+  { id: "save", label: "Guardar con cambios", desc: "Descarga el PDF modificado", icon: "download", color: "#15803D" },
+  { id: "props", label: "Propiedades", desc: "Metadatos del documento", icon: "info", color: "#64748B" },
 ];
 
 const GROUPS = [
@@ -33,11 +33,11 @@ const GROUPS = [
 function renderList() {
   const host = $("#toolsList");
   host.innerHTML = GROUPS.map(([name, ids], i) => `
-    <section aria-labelledby="tools-group-${i}" style="padding:5px 0 9px;border-bottom:1px solid var(--c-line);margin-bottom:5px">
+    <section aria-labelledby="tools-group-${i}" style="padding:5px 0 9px;border-bottom:1px solid var(--c-line);margin-bottom:8px">
       <h3 id="tools-group-${i}" class="text-muted font-semibold" style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;padding:6px 10px">${name}</h3>
       ${ids.map(id => LIST.find(t => t.id === id)).map(t => `
       <button class="flex items-center gap-3 w-full px-2 py-2 rounded-lg text-left hover:bg-hover" data-open="${t.id}" title="${esc(t.desc)}">
-        <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background:${t.color}16;color:${t.color}">${icon(t.icon, "w-5 h-5")}</span>
+        <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background:${t.color};color:#fff">${icon(t.icon, "w-5 h-5")}</span>
         <span class="min-w-0"><span class="block text-sm2 font-semibold">${t.label}</span><span class="block text-2xs text-muted truncate">${t.desc}</span></span>
       </button>`).join("")}
     </section>`).join("");
