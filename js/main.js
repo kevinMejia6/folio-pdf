@@ -41,38 +41,68 @@ function setTheme(t) { app.prefs.theme = t; app.savePrefs(); applyTheme(); }
 /* ---------- Menú principal ---------- */
 function mainMenu(anchor) {
   const tab = app.active;
+  const item = (label, icon, action, kbd, needsDoc = true) => ({ label, icon, action, kbd, disabled: needsDoc && !tab });
   const recents = (actions.getRecents?.() || []).slice(0, 5);
-  openMenu(anchor, [
-    { label: "Abrir…", icon: "folder", kbd: "Mod+O", action: () => actions.open() },
-    ...(recents.length ? [{ header: "Recientes" }, ...recents.map((r) => ({ label: r.name, icon: "file", action: () => actions.openRecent(r.id) }))] : []),
-    { sep: true },
-    { label: "Guardar", icon: "save", kbd: "Mod+S", disabled: !tab, action: () => actions.save() },
-    { label: "Guardar como…", icon: "save", kbd: "Mod+Shift+S", disabled: !tab, action: () => actions.saveAs() },
-    { label: "Descargar una copia", icon: "download", disabled: !tab, action: () => actions.download() },
-    { label: "Editar texto del PDF…", icon: "text", disabled: !tab, action: () => actions.editPdf() },
-    { label: "Pie de página…", icon: "footer", disabled: !tab, action: () => actions.footer() },
-    { label: "Numerar páginas…", icon: "numbers", disabled: !tab, action: () => actions.pageNumbers() },
-    { label: "Agregar firma…", icon: "draw", disabled: !tab, action: () => actions.signature() },
-    { label: "PDF a Word…", icon: "file", action: () => actions.pdfWord() },
-    { label: "Word a PDF…", icon: "file", action: () => actions.wordPdf() },
-    { label: "Unir PDF…", icon: "pages", action: () => actions.merge() },
-    { label: "Imprimir…", icon: "print", kbd: "Mod+P", disabled: !tab, action: () => actions.print() },
-    { label: "Cerrar pestaña", icon: "x", kbd: "Alt+W", disabled: !tab, action: () => closeTab() },
-    { sep: true },
-    { label: "Propiedades del documento…", icon: "info", kbd: "Mod+D", disabled: !tab, action: () => actions.properties() },
-    { sep: true },
-    { header: "Tema" },
-    { label: "Claro", checked: app.prefs.theme === "light", action: () => setTheme("light") },
-    { label: "Oscuro", checked: app.prefs.theme === "dark", action: () => setTheme("dark") },
-    { label: "Usar el del sistema", checked: app.prefs.theme === "system", action: () => setTheme("system") },
-    { sep: true },
-    { label: "Nombre del autor de comentarios…", icon: "user", action: async () => {
-      const n = await promptDialog("Autor de los comentarios", { label: "Nombre que se guardará en tus anotaciones:", value: app.prefs.author });
-      if (n != null && n.trim()) { app.prefs.author = n.trim().slice(0, 80); app.savePrefs(); toast("Nombre de autor actualizado", { type: "ok" }); }
-    } },
-    { label: "Atajos de teclado", icon: "keyboard", kbd: "?", action: () => actions.shortcuts() },
-    { label: "Acerca de Folio", icon: "help", action: about },
-  ], { minWidth: 280 });
+  const groups = [
+    ["Archivo", "folder", [
+      item("Abrir PDF…", "folder", () => actions.open(), "Mod+O", false),
+      item("Guardar", "save", () => actions.save(), "Mod+S"),
+      item("Guardar como…", "save", () => actions.saveAs(), "Mod+Shift+S"),
+      item("Descargar una copia", "download", () => actions.download()),
+      item("Imprimir…", "print", () => actions.print(), "Mod+P"),
+      item("Cerrar pestaña", "x", () => closeTab(), "Alt+W"),
+      ...(recents.length ? [{ sep: true }, { header: "Recientes" }, ...recents.map(r => item(r.name, "file", () => actions.openRecent(r.id), null, false))] : [])
+    ]],
+    ["Editar y firmar", "text", [
+      item("Editar texto e imágenes", "text", () => actions.editPdf()),
+      item("Comentar", "note", () => actions.openCommentPanel()),
+      item("Rellenar formulario", "form", () => actions.openFillPanel()),
+      item("Agregar firma", "draw", () => actions.signature())
+    ]],
+    ["Páginas y foliado", "numbers", [
+      item("Numerar páginas", "numbers", () => actions.pageNumbers()),
+      item("Pie de página", "footer", () => actions.footer()),
+      item("Organizar páginas", "layout", () => actions.organizePages()),
+      item("Extraer o dividir PDF", "pages", () => actions.exportPages()),
+      item("Unir PDF", "pages", () => actions.merge(), null, false)
+    ]],
+    ["Convertir archivos", "file", [
+      item("PDF a Word", "file", () => actions.pdfWord(), null, false),
+      item("Word a PDF", "file", () => actions.wordPdf(), null, false)
+    ]],
+    ["Vista y navegación", "book", [
+      item("Buscar texto", "search", () => actions.search(), "Mod+F"),
+      item("Miniaturas", "pages", () => actions.showPanel("thumbs")),
+      item("Marcadores", "bookmark", () => actions.showPanel("bookmarks")),
+      item("Pantalla completa", "fullscreen", () => actions.fullscreen()),
+      item("Propiedades", "info", () => actions.properties(), "Mod+D")
+    ]],
+    ["Preferencias y ayuda", "help", [
+      { header: "Tema" },
+      { label: "Claro", checked: app.prefs.theme === "light", action: () => setTheme("light") },
+      { label: "Oscuro", checked: app.prefs.theme === "dark", action: () => setTheme("dark") },
+      { label: "Usar el del sistema", checked: app.prefs.theme === "system", action: () => setTheme("system") },
+      { sep: true },
+      item("Autor de comentarios…", "user", async () => {
+        const n = await promptDialog("Autor de los comentarios", { label: "Nombre que se guardará en tus anotaciones:", value: app.prefs.author });
+        if (n != null && n.trim()) { app.prefs.author = n.trim().slice(0, 80); app.savePrefs(); toast("Nombre de autor actualizado", { type: "ok" }); }
+      }, null, false),
+      item("Atajos de teclado", "keyboard", () => actions.shortcuts(), "?", false),
+      item("Acerca de Folio", "help", about, null, false)
+    ]]
+  ];
+  const showGroup = (name, items) => openMenu(anchor, [
+    { label: "Volver al menú principal", icon: "chevL", action: showRoot },
+    { sep: true }, { header: name }, ...items
+  ], { minWidth: 300 });
+  const showRoot = () => openMenu(anchor, [
+    { header: "Folio PDF · Menú principal" },
+    item("Abrir PDF…", "folder", () => actions.open(), "Mod+O", false),
+    item("Guardar", "save", () => actions.save(), "Mod+S"),
+    { sep: true }, { header: "Categorías" },
+    ...groups.map(([name, ico, items]) => ({ label: name + "  ›", icon: ico, action: () => showGroup(name, items) }))
+  ], { minWidth: 300 });
+  showRoot();
 }
 
 function about() {

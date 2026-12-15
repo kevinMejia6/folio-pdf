@@ -23,12 +23,24 @@ const LIST = [
   { id: "props", label: "Propiedades", desc: "Metadatos del documento", icon: "info", color: "#64748b" },
 ];
 
+const GROUPS = [
+  ["Edición y firma", ["text", "comment", "fill", "signature"]],
+  ["Páginas y foliado", ["pageNumbers", "footer", "organize", "exportPages", "merge"]],
+  ["Conversión", ["pdfWord", "wordPdf"]],
+  ["Navegación", ["search", "pages", "props"]],
+  ["Guardar e imprimir", ["save", "print"]]
+];
 function renderList() {
-  $("#toolsList").innerHTML = LIST.map((t) => `
-    <button class="flex items-center gap-3 w-full px-2 py-2 rounded-lg text-left hover:bg-hover" data-open="${t.id}">
-      <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white" style="background:${t.color}">${icon(t.icon, "w-5 h-5")}</span>
-      <span class="min-w-0"><span class="block text-sm2 font-semibold">${t.label}</span><span class="block text-2xs text-muted truncate">${t.desc}</span></span>
-    </button>`).join("");
+  const host = $("#toolsList");
+  host.innerHTML = GROUPS.map(([name, ids], i) => `
+    <section aria-labelledby="tools-group-${i}" style="padding:5px 0 9px;border-bottom:1px solid var(--c-line);margin-bottom:5px">
+      <h3 id="tools-group-${i}" class="text-muted font-semibold" style="font-size:11px;letter-spacing:.07em;text-transform:uppercase;padding:6px 10px">${name}</h3>
+      ${ids.map(id => LIST.find(t => t.id === id)).map(t => `
+      <button class="flex items-center gap-3 w-full px-2 py-2 rounded-lg text-left hover:bg-hover" data-open="${t.id}" title="${esc(t.desc)}">
+        <span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background:${t.color}16;color:${t.color}">${icon(t.icon, "w-5 h-5")}</span>
+        <span class="min-w-0"><span class="block text-sm2 font-semibold">${t.label}</span><span class="block text-2xs text-muted truncate">${t.desc}</span></span>
+      </button>`).join("")}
+    </section>`).join("");
 }
 
 function detail(title, bodyEl) {

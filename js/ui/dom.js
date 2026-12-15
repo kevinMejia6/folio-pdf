@@ -75,7 +75,10 @@ let openMenuEl = null, openMenuCleanup = null;
 export function openMenu(anchor, items, { align = "left", minWidth } = {}) {
   closeMenu();
   const m = html('<div class="menu" role="menu"></div>');
-  if (minWidth) m.style.minWidth = `${minWidth / 16}rem`;
+  if (minWidth) m.style.minWidth = `min(${minWidth / 16}rem, calc(100vw - 16px))`;
+  m.style.maxWidth = "calc(100vw - 16px)";
+  m.style.maxHeight = "calc(100dvh - 16px)";
+  m.style.overflowY = "auto";
   for (const it of items) {
     if (it.sep) { m.append(html('<div class="menu-sep"></div>')); continue; }
     if (it.header) { m.append(html(`<div class="menu-label">${esc(it.header)}</div>`)); continue; }
@@ -101,7 +104,7 @@ export function openMenu(anchor, items, { align = "left", minWidth } = {}) {
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       fi = (fi + (e.key === "ArrowDown" ? 1 : -1) + items$.length) % items$.length;
-      items$[fi].focus();
+      items$[fi]?.focus();
     }
   };
   const onDown = (e) => { if (!m.contains(e.target) && !anchor.contains(e.target)) closeMenu(); };
