@@ -36,7 +36,12 @@ async function pageNumbersDialog() {
     <label class="block">Páginas a numerar
       <select class="field block w-full mt-1" data-parity><option value="all">Todas las páginas</option><option value="odd">Solo impares (frentes)</option><option value="even">Solo pares (reversos)</option></select>
     </label>
-    <label class="block">Color de numeración <input type="color" class="field block mt-1" data-color value="#0000ff"></label>
+    <fieldset class="space-y-2"><legend>Color de numeración</legend>
+      <div class="flex flex-wrap gap-2" data-ink-presets>
+        ${[["#0000ff","Azul"],["#000000","Negro"],["#dc2626","Rojo"],["#15803d","Verde"]].map(([hex,label]) => `<button type="button" class="btn-secondary" data-ink="${hex}" aria-pressed="false"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${hex};margin-right:6px;border:1px solid #999"></span>${label}</button>`).join("")}
+      </div>
+      <label class="flex items-center gap-2">Personalizado <input type="color" data-color value="#0000ff" style="width:52px;height:34px;padding:2px;cursor:pointer;border:1px solid #999;border-radius:5px"><span data-ink-code></span></label>
+    </fieldset>
     <p class="text-muted" data-preview></p>
     <p class="text-muted" data-overlap hidden>Ya hay un pie de página abajo. Para que no se encimen, coloca los números arriba o quita el pie.</p>
     <p class="text-danger" role="status" hidden></p>
@@ -76,6 +81,22 @@ async function pageNumbersDialog() {
         field("preview").textContent = pages.length ? `Página PDF ${pages[0]}: «${pageNumberText(o.format, first, total)}» · ${pages.length} páginas seleccionadas` : "No hay páginas seleccionadas.";
         field("overlap").hidden = !(hasFooter && o.position === "bottom");
       };
+      const updateInk = () => {
+        $("[data-ink-code]", body).textContent = color.value.toUpperCase();
+        for (const button of body.querySelectorAll("[data-ink]")) {
+          const selected = button.dataset.ink === color.value.toLowerCase();
+          button.setAttribute("aria-pressed", String(selected));
+          button.style.outline = selected ? "2px solid #2563eb" : "";
+        }
+      };
+      for (const button of body.querySelectorAll("[data-ink]")) button.addEventListener("click", () => {
+        color.value = button.dataset.ink;
+        updateInk();
+        refresh();
+      });
+      color.addEventListener("input", updateInk);
+      color.addEventListener("change", updateInk);
+      updateInk();
       body.addEventListener("input", refresh);
       body.addEventListener("change", refresh);
       refresh();
