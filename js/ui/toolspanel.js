@@ -5,6 +5,7 @@ import { icon } from "./icons.js";
 import { TOOLS } from "./viewer-ui.js";
 
 const LIST = [
+  { id: "imagesPdf", label: "Imágenes a PDF", desc: "Une fotos en un solo documento", icon: "pages", color: "#0E7490" },
   { id: "comment", label: "Comentar", desc: "Notas, resaltados y dibujos", icon: "note", color: "#B45309" },
   { id: "fill", label: "Rellenar formulario", desc: "Completa los campos del PDF", icon: "form", color: "#7C3AED" },
   { id: "text", label: "Editar PDF", desc: "Haz clic para editar texto o imágenes", icon: "text", color: "#2563EB" },
@@ -26,7 +27,7 @@ const LIST = [
 const GROUPS = [
   ["Edición y firma", ["text", "comment", "fill", "signature"]],
   ["Páginas y foliado", ["pageNumbers", "footer", "organize", "exportPages", "merge"]],
-  ["Conversión", ["pdfWord", "wordPdf"]],
+  ["Conversión", ["pdfWord", "wordPdf", "imagesPdf"]],
   ["Navegación", ["search", "pages", "props"]],
   ["Guardar e imprimir", ["save", "print"]]
 ];
@@ -140,6 +141,7 @@ function run(id) {
   else if (id === "signature") actions.signature();
   else if (id === "pdfWord") actions.pdfWord();
   else if (id === "wordPdf") actions.wordPdf();
+  else if (id === "imagesPdf") actions.imagesPdf();
   else if (id === "organize") actions.organizePages();
   else if (id === "exportPages") actions.exportPages();
   else if (id === "merge") actions.merge();

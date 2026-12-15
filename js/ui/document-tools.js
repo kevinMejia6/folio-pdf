@@ -2,6 +2,7 @@ import { app, actions } from "../core/state.js";
 import { $, html, modal, progressDialog, toast } from "./dom.js";
 import { download } from "./files.js";
 import { openDocument } from "./workspace.js";
+import { imagesPdfDialog } from "./images-pdf.js";
 import { signatureFromImage, signatureFromText } from "./signature-source.js";
 
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -241,10 +242,10 @@ async function mergeDialog() {
 export function initDocumentTools() {
   Object.assign(actions, {
     signature: signatureDialog, pdfWord: () => convertDialog(true),
-    wordPdf: () => convertDialog(false), merge: mergeDialog,
+    wordPdf: () => convertDialog(false), merge: mergeDialog, imagesPdf: imagesPdfDialog,
   });
   for (const [id, action] of Object.entries({
-    btnSignature: "signature", homePdfWord: "pdfWord", homeWordPdf: "wordPdf", homeMerge: "merge",
+    btnSignature: "signature", homePdfWord: "pdfWord", homeWordPdf: "wordPdf", homeMerge: "merge", homeImagesPdf: "imagesPdf",
   })) $(`#${id}`).onclick = actions[action];
   app.bus.on("tool", (tool) => {
     if (tool !== "signature" && app.active) app.active.pendingSignature = null;

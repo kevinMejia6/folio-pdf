@@ -68,7 +68,8 @@ function mainMenu(anchor) {
     ]],
     ["Convertir archivos", "file", [
       item("PDF a Word", "file", () => actions.pdfWord(), null, false),
-      item("Word a PDF", "file", () => actions.wordPdf(), null, false)
+      item("Word a PDF", "file", () => actions.wordPdf(), null, false),
+      item("Imágenes a PDF", "pages", () => actions.imagesPdf(), null, false)
     ]],
     ["Vista y navegación", "book", [
       item("Buscar texto", "search", () => actions.search(), "Mod+F"),
