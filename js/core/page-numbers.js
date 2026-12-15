@@ -19,7 +19,7 @@ export function pageNumberText(format, number, total) {
 
 /** Valida y completa las opciones; lanza un Error con un mensaje para el usuario. */
 export function checkNumbering(options, numPages) {
-  const { format, position, align, start, from, to, size } = options;
+  const { format, position, align, start, from, to, size, parity = "all" } = options;
   if (!NUMBER_FORMATS[format]) throw new Error("Elige un formato de numeración.");
   if (!POSITIONS.includes(position) || !ALIGNMENTS.includes(align)) throw new Error("Elige una posición válida.");
   if (![from, to].every(Number.isInteger) || from < 1 || from > to || to > numPages) {
@@ -29,7 +29,18 @@ export function checkNumbering(options, numPages) {
   if (!Number.isInteger(size) || size < SIZE_RANGE[0] || size > SIZE_RANGE[1]) {
     throw new Error(`Elige un tamaño entre ${SIZE_RANGE[0]} y ${SIZE_RANGE[1]}.`);
   }
-  return { format, position, align, start, from, to, size };
+  if (!["all", "odd", "even"].includes(parity)) throw new Error("Elige las páginas a numerar.");
+  if (!selectedNumberPages(from, to, parity).length) throw new Error("No hay páginas seleccionadas en el intervalo.");
+  return { format, position, align, start, from, to, size, ...(parity === "all" ? {} : { parity }) };
+}
+
+export function selectedNumberPages(from, to, parity = "all") {
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to - from > 1000000) return [];
+  const pages = [];
+  for (let page = from; page <= to; page++) {
+    if (parity === "all" || (parity === "odd" && page % 2 === 1) || (parity === "even" && page % 2 === 0)) pages.push(page);
+  }
+  return pages;
 }
 
 /**
@@ -39,11 +50,12 @@ export function checkNumbering(options, numPages) {
 export async function pageNumberFrames(options, numPages, getViewport) {
   const numbering = checkNumbering(options, numPages);
   const { format, position, align, start, from, to, size } = numbering;
-  const total = start + (to - from);
+  const pages = selectedNumberPages(from, to, numbering.parity);
+  const total = start + pages.length - 1;
   const frames = [];
-  for (let page = from; page <= to; page++) {
+  for (const [index, page] of pages.entries()) {
     const view = await getViewport(page);
-    const contents = pageNumberText(format, start + (page - from), total);
+    const contents = pageNumberText(format, start + index, total);
     const fontSize = Math.min(size, view.width / 8, view.height / 8);
     const margin = Math.min(24, view.width / 10, view.height / 10);
     const width = view.width - 2 * margin;
