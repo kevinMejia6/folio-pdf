@@ -1,0 +1,40 @@
+/* Folio UI motion: visual feedback only; PDF canvas and annotation coordinates untouched. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root { --folio-motion-fast: 140ms; --folio-motion: 220ms; --folio-ease: cubic-bezier(.2,.75,.25,1); }
+  #toolsList [data-open], .menu-item, .ibtn, .rail-btn, .doctab, .gtab,
+  .btn-primary, .btn-secondary, .btn-quiet, .btn-danger, .home-card, .field {
+    transition: background-color var(--folio-motion-fast) ease, color var(--folio-motion-fast) ease,
+      border-color var(--folio-motion-fast) ease, box-shadow var(--folio-motion) var(--folio-ease),
+      transform var(--folio-motion-fast) var(--folio-ease);
+  }
+  #toolsList [data-open] > span:first-child {
+    transition: transform var(--folio-motion) var(--folio-ease), box-shadow var(--folio-motion) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #toolsList [data-open]:hover:not(:disabled) { transform: translateX(2px); }
+    #toolsList [data-open]:hover:not(:disabled) > span:first-child { transform: scale(1.07); box-shadow: 0 3px 8px #0002; }
+    .home-card:hover:not(:disabled) { transform: translateY(-2px); }
+    .menu-item:hover:not(:disabled) { transform: translateX(2px); }
+  }
+  #toolsList [data-open]:active:not(:disabled), .ibtn:active:not(:disabled),
+  .btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled),
+  .btn-quiet:active:not(:disabled), .btn-danger:active:not(:disabled) { transform: scale(.97); }
+  .menu { animation: folio-menu-in 160ms var(--folio-ease) both; }
+  [role="dialog"] { animation: folio-dialog-in var(--folio-motion) var(--folio-ease) both; }
+  body > div:has(> [aria-modal="true"]) { animation: folio-fade-in 160ms ease both; }
+  #toolsPanel:not([hidden]), #rightPanel:not([hidden]), #toolsDetail:not([hidden]),
+  #toolsHome:not([hidden]), #homeView:not([hidden]) { animation: folio-fade-in var(--folio-motion) ease both; }
+  #toasts > * { animation: folio-toast-in var(--folio-motion) var(--folio-ease) both; }
+  .doctab { animation: folio-fade-in 160ms ease both; }
+  @keyframes folio-menu-in { from { opacity: 0; transform: translateY(-5px) scale(.985); } to { opacity: 1; transform: none; } }
+  @keyframes folio-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes folio-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes folio-fade-in { from { opacity: 0; } to { opacity: 1; } }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  #toolsList [data-open], .menu, .menu-item, .ibtn, .rail-btn, .doctab, .gtab,
+  .btn-primary, .btn-secondary, .btn-quiet, .btn-danger, .home-card, .field,
+  [role="dialog"], #toolsPanel, #rightPanel, #toolsDetail, #toolsHome {
+    animation: none !important; transition: none !important;
+  }
+}
