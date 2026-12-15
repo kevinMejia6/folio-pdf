@@ -64,10 +64,10 @@ async function footerDialog() {
   const first = existing[0];
   const body = html(`<div class="space-y-3">
     <label class="block">Texto del pie
-      <input class="field block w-full mt-1" data-template type="text" maxlength="180" placeholder="Nombre del documento">
+      <input class="field block w-full mt-1" data-template type="text" maxlength="180" placeholder="Opcional: nombre del documento">
     </label>
     <label class="flex items-center gap-2">
-      <input type="checkbox" data-numbered> Incluir número de página y total
+      <input type="checkbox" data-numbered checked> Incluir número de página y total
     </label>
     <div class="grid grid-cols-2 gap-2">
       <label>Desde la página <input class="field block w-full mt-1" data-from type="number" min="1" max="${tab.numPages}" value="1"></label>
@@ -78,6 +78,7 @@ async function footerDialog() {
         <option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option>
       </select>
     </label>
+    <p class="text-muted" data-footer-preview aria-live="polite"></p>
     <p class="text-danger" role="status" hidden></p>
     <div class="flex flex-wrap gap-2">
       <button class="btn-primary">Aplicar pie de página</button>
@@ -90,10 +91,22 @@ async function footerDialog() {
       const template = $("[data-template]", body), numbered = $("[data-numbered]", body);
       const from = $("[data-from]", body), to = $("[data-to]", body), align = $("select", body);
       template.value = first?.template || "";
-      numbered.checked = first?.numbered ?? false;
+      numbered.checked = first?.numbered ?? true;
       from.value = first?.page || 1;
       to.value = existing.at(-1)?.page || tab.numPages;
       align.value = first?.align || "center";
+      const footerText = (text, page, withNumbers) => {
+        if (!withNumbers) return text;
+        const suffix = `Página ${page} de ${tab.numPages}`;
+        return /^p[aá]gina$/i.test(text) || !text ? suffix : `${text} · ${suffix}`;
+      };
+      const refresh = () => {
+        const example = footerText(normalizeText(template.value), from.valueAsNumber || 1, numbered.checked);
+        $("[data-footer-preview]", body).textContent = `Vista previa: ${example || "Sin texto"}`;
+      };
+      body.addEventListener("input", refresh);
+      body.addEventListener("change", refresh);
+      refresh();
       $("[data-remove-footer]", body)?.addEventListener("click", () => close([]));
       const apply = $(".btn-primary", body);
       apply.onclick = async () => {
@@ -110,8 +123,7 @@ async function footerDialog() {
           const footers = [];
           for (let page = start; page <= end; page++) {
             const view = (await tab.pdf.getPage(page)).getViewport({ scale: 1 });
-            const suffix = withNumbers ? `Página ${page} de ${tab.numPages}` : "";
-            const contents = [text, suffix].filter(Boolean).join(" · ");
+            const contents = footerText(text, page, withNumbers);
             const fontSize = Math.min(10, view.width / 20, view.height / 12);
             const margin = Math.min(24, view.width / 10, view.height / 10);
             const width = view.width - 2 * margin;
