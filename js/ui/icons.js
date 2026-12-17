@@ -64,6 +64,8 @@ const P = {
   reset: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4.5V9H9"/>',
   user: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/>',
   star: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',
+  server: '<rect x="3.5" y="4.5" width="17" height="6.5" rx="1.5"/><rect x="3.5" y="13" width="17" height="6.5" rx="1.5"/><circle cx="7" cy="7.75" r=".75" fill="currentColor" stroke="none"/><circle cx="7" cy="16.25" r=".75" fill="currentColor" stroke="none"/><path d="M11 7.75h6M11 16.25h6"/>',
+  cloudUp: '<path d="M7.5 18.5h-1a4 4 0 0 1-.5-7.9A5.5 5.5 0 0 1 16.7 9a3.8 3.8 0 0 1 .8 7.5h-1"/><path d="M12 20v-8m-3 3 3-3 3 3"/>',
 };
 
 export function icon(name, cls = "") {

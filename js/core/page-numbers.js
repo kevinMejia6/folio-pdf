@@ -3,7 +3,10 @@
 // se dibujan con texto vectorial y se pueden volver a editar al reabrir el PDF.
 import { ALIGNMENTS, textFrame, textLayout } from "./text-annotations.js";
 
+const pad7 = (n) => String(n).padStart(7, "0");
+
 export const NUMBER_FORMATS = {
+  folio7: { label: "0000001, 0000002, 0000003… (7 dígitos)", text: (n) => pad7(n) },
   plain: { label: "1, 2, 3…", text: (n) => `${n}` },
   page: { label: "Página 1, Página 2…", text: (n) => `Página ${n}` },
   pageOf: { label: "Página 1 de 10", text: (n, total) => `Página ${n} de ${total}` },
@@ -14,7 +17,7 @@ export const POSITIONS = ["bottom", "top"];
 export const SIZE_RANGE = [6, 24];
 
 export function pageNumberText(format, number, total) {
-  return (NUMBER_FORMATS[format] || NUMBER_FORMATS.plain).text(number, total);
+  return (NUMBER_FORMATS[format] || NUMBER_FORMATS.folio7).text(number, total);
 }
 
 /** Valida y completa las opciones; lanza un Error con un mensaje para el usuario. */
@@ -25,7 +28,7 @@ export function checkNumbering(options, numPages) {
   if (![from, to].every(Number.isInteger) || from < 1 || from > to || to > numPages) {
     throw new Error(`Elige un intervalo entre 1 y ${numPages}.`);
   }
-  if (!Number.isInteger(start) || start < 0 || start > 99999) throw new Error("El primer número debe ser un entero entre 0 y 99999.");
+  if (!Number.isInteger(start) || start < 0 || start > 9999999) throw new Error("El primer número debe ser un entero entre 0 y 9999999.");
   if (!Number.isInteger(size) || size < SIZE_RANGE[0] || size > SIZE_RANGE[1]) {
     throw new Error(`Elige un tamaño entre ${SIZE_RANGE[0]} y ${SIZE_RANGE[1]}.`);
   }

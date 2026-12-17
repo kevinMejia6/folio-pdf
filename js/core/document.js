@@ -10,13 +10,15 @@ const { AnnotationMode, AnnotationEditorType, PasswordResponses } = pdfjsLib;
 export class PasswordCancelled extends Error {}
 
 export class DocumentTab {
-  constructor({ name, bytes, handle = null, recentId = null }) {
+  constructor({ name, bytes, handle = null, recentId = null, serverFile = null, serverMtime = null }) {
     this.id = crypto.randomUUID();
     this.name = name;
     this.origBytes = bytes;
     this.fileSize = bytes.byteLength;
     this.handle = handle;          // FileSystemFileHandle (si el navegador lo permite)
     this.recentId = recentId;
+    this.serverFile = serverFile;  // Nombre del PDF en /app/storage cuando viene o se guardó en servidor
+    this.serverMtime = serverMtime;
     this.annots = [];
     this.undoStack = [];
     this.redoStack = [];

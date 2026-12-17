@@ -35,7 +35,8 @@ function persist(tab) {
   try {
     const draft = { name: tab.name, bytes: tab.baseBytes.slice(), annots: structuredClone(tab.annots),
       forms: structuredClone(tab.pdf.annotationStorage.getAll() || {}), annotsDirty: tab.annotsDirty, formsDirty: tab.formsDirty,
-      recentId: tab.recentId, view: { page: tab.page, scale: tab.viewer.currentScaleValue || "auto", rotation: tab.rotation } };
+      recentId: tab.recentId, serverFile: tab.serverFile || null, serverMtime: tab.serverMtime ?? null,
+      view: { page: tab.page, scale: tab.viewer.currentScaleValue || "auto", rotation: tab.rotation } };
     transaction("readwrite", s => s.put(draft, key(tab.id))).catch(warn);
   } catch (e) { warn(e); }
 }
@@ -44,6 +45,7 @@ export function initSession() {
     for (const event of ["dirty", "ready", "content", "page", "scale", "rotation"]) tab.events.on(event, () => persist(tab));
     persist(tab);
   });
+  app.bus.on("tab-updated", tab => persist(tab));
   app.bus.on("active", manifest);
   app.bus.on("tab-closed", tab => {
     manifest();
@@ -63,7 +65,11 @@ export async function restoreSession() {
       try {
         const draft = await transaction("readonly", s => s.get(key(id)));
         if (!draft?.bytes) continue;
-        const tab = await openDocument({ name: draft.name, bytes: draft.bytes, recentId: draft.recentId, recovery: { ...draft, id } });
+        const tab = await openDocument({
+          name: draft.name, bytes: draft.bytes, recentId: draft.recentId,
+          serverFile: draft.serverFile || null, serverMtime: draft.serverMtime ?? null,
+          recovery: { ...draft, id },
+        });
         if (tab) restored.set(id, tab);
       } catch (e) { warn(e); }
     }

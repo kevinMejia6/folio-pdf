@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="vendor/pdfjs/pdf_viewer.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/motion.css?v=1">
-  <link rel="stylesheet" href="css/home.css?v=1">
+  <link rel="stylesheet" href="css/home.css?v=2">
 </head>
 <body class="flex flex-col tool-select">
 
@@ -54,7 +54,7 @@
             <h1>Tu escritorio PDF</h1>
             <p>Abre, edita, organiza y prepara tus documentos en un solo lugar.</p>
           </div>
-          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.65rem"><button id="homeInstall" class="btn-primary"><span data-icon="download"></span> Instalar aplicación</button><div class="folio-private"><span data-icon="info"></span> Procesamiento local · Archivos privados</div></div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.65rem"><button id="homeInstall" class="btn-primary"><span data-icon="download"></span> Instalar aplicación</button><div class="folio-private"><span data-icon="server"></span> Procesamiento local · Almacenamiento en servidor</div></div>
         </div>
         <div class="folio-home-hero">
           <button id="homeDrop" class="folio-drop">
@@ -75,6 +75,29 @@
           <button id="homePdfWord" class="folio-quick" style="--tool:#185abd"><span class="folio-tool-icon" data-icon="file"></span><span><strong>PDF a Word</strong><small>Convierte documentos</small></span></button>
           <button id="homeImagesPdf" class="folio-quick" style="--tool:#0e7490"><span class="folio-tool-icon" data-icon="pages"></span><span><strong>Imágenes a PDF</strong><small>Une fotos en un documento</small></span></button>
           <button id="homeWordPdf" class="folio-quick" style="--tool:#c2410c"><span class="folio-tool-icon" data-icon="file"></span><span><strong>Word a PDF</strong><small>Exporta archivos DOCX</small></span></button>
+        </div>
+        <div id="serverSection">
+          <div class="folio-recent-heading">
+            <div><h2>Documentos en el servidor</h2><p id="serverTotal" aria-live="polite"></p></div>
+            <div class="folio-recent-controls">
+              <div class="relative"><span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle w-4 h-4" data-icon="search"></span><input id="serverFilter" class="field pl-8" type="search" placeholder="Buscar en el servidor" aria-label="Buscar documentos en el servidor"></div>
+              <button id="btnRefreshServer" type="button" class="btn-quiet text-muted"><span data-icon="reset"></span> Actualizar</button>
+            </div>
+          </div>
+          <div class="folio-recent-table rounded-xl border border-line overflow-hidden">
+            <div class="hidden sm:grid grid-cols-[1fr_170px_100px_40px] gap-3 px-4 h-9 items-center text-xs2 font-semibold text-muted bg-hover/60 border-b border-line">
+              <span>Nombre</span><span>Modificado</span><span>Tamaño</span><span></span>
+            </div>
+            <div id="serverList" role="list"></div>
+            <div id="serverEmpty" class="px-4 py-10 text-center text-muted" hidden><div class="mx-auto mb-2 w-10 h-10 text-subtle" data-icon="server"></div><span>Aún no hay archivos guardados en el servidor.</span></div>
+            <div id="serverPager" class="folio-pager" hidden>
+              <span id="serverRange" aria-live="polite"></span>
+              <div class="folio-pager-controls">
+                <label>Filas <select id="serverPageSize" class="field" aria-label="Archivos del servidor por página"><option value="5">5</option><option value="10" selected>10</option><option value="20">20</option></select></label>
+                <nav id="serverPageButtons" aria-label="Páginas de documentos del servidor"></nav>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="folio-recent-heading">
           <div><h2>Documentos recientes</h2><p id="recentTotal" aria-live="polite"></p></div>
@@ -131,7 +154,8 @@
           <button id="btnSearch" class="ibtn" data-tip="Buscar texto (Mod+F)" aria-label="Buscar"><span data-icon="search"></span></button>
           <button id="btnPrint" class="ibtn hidden sm:inline-flex" data-tip="Imprimir (Mod+P)" aria-label="Imprimir"><span data-icon="print"></span></button>
           <button id="btnSignature" class="ibtn" data-tip="Agregar firma" aria-label="Agregar firma"><span data-icon="draw"></span></button>
-          <button id="btnSave" class="ibtn" data-tip="Guardar / descargar (Mod+S)" aria-label="Guardar"><span data-icon="download"></span></button>
+          <button id="btnSaveServer" class="ibtn" data-tip="Guardar en el servidor…" aria-label="Guardar en el servidor"><span data-icon="cloudUp"></span></button>
+          <button id="btnSave" class="ibtn" data-tip="Guardar / descargar local (Mod+S)" aria-label="Guardar o descargar local"><span data-icon="download"></span></button>
           <button id="btnMore" class="ibtn" data-tip="Más opciones" aria-haspopup="menu" aria-label="Más opciones"><span data-icon="more"></span></button>
         </div>
 

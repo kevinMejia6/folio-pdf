@@ -30,7 +30,7 @@ async function pageNumbersDialog() {
       <label>Hasta la página <input class="field block w-full mt-1" data-to type="number" min="1" max="${n}"></label>
     </div>
     <div class="grid grid-cols-2 gap-2">
-      <label>Empezar en el número <input class="field block w-full mt-1" data-start type="number" min="0" max="99999"></label>
+      <label>Empezar en el número <input class="field block w-full mt-1" data-start type="number" min="0" max="9999999"></label>
       <label>Tamaño <input class="field block w-full mt-1" data-size type="number" min="${SIZE_RANGE[0]}" max="${SIZE_RANGE[1]}"></label>
     </div>
     <label class="block">Páginas a numerar
@@ -56,7 +56,7 @@ async function pageNumbersDialog() {
       const field = (name) => $(`[data-${name}]`, body);
       const [format, place, from, to, start, size] = ["format", "place", "from", "to", "start", "size"].map(field);
       const status = $("[role=status]", body), apply = $(".btn-primary", body);
-      format.value = saved?.format || "plain";
+      format.value = saved?.format || "folio7";
       place.value = saved ? `${saved.position}-${saved.align}` : "bottom-center";
       from.value = saved?.from ?? 1;
       to.value = Math.min(saved?.to ?? n, n);

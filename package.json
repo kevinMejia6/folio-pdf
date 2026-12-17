@@ -6,8 +6,9 @@
     "start": "node server.js",
     "build:css": "tailwindcss -c tailwind.config.cjs -i css/input.css -o css/app.css --minify",
     "watch:css": "tailwindcss -c tailwind.config.cjs -i css/input.css -o css/app.css --watch",
-    "test": "node tests/e2e.mjs && npm run test:document-tools",
-    "test:document-tools": "node tests/document-tools.mjs"
+    "test": "node tests/e2e.mjs && npm run test:document-tools && npm run test:server-storage",
+    "test:document-tools": "node tests/document-tools.mjs",
+    "test:server-storage": "node tests/server-storage.mjs"
   },
   "author": "",
   "license": "MIT",

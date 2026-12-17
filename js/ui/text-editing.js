@@ -79,7 +79,7 @@ async function footerDialog() {
       </select>
     </label>
     <label class="block">Formato de numeración
-      <select class="field block w-full mt-1" data-number-format><option value="plain">Solo números (1, 2, 3…)</option><option value="page">Página 1</option><option value="pageOf">Página 1 de 10</option></select>
+      <select class="field block w-full mt-1" data-number-format><option value="folio7">7 dígitos (0000001, 0000002…)</option><option value="plain">Solo números (1, 2, 3…)</option><option value="page">Página 1</option><option value="pageOf">Página 1 de 10</option></select>
     </label>
     <fieldset class="space-y-2"><legend>Color del pie de página</legend>
       <div class="flex flex-wrap gap-2" data-ink-presets>
@@ -106,10 +106,10 @@ async function footerDialog() {
       align.value = first?.align || "center";
       const color = $("[data-footer-color]", body), format = $("[data-number-format]", body);
       color.value = /^#[0-9a-f]{6}$/i.test(first?.color || "") ? first.color : "#0000ff";
-      format.value = first?.numbered ? (/Página \d+ de \d+/.test(first.contents) ? "pageOf" : /Página \d+/.test(first.contents) ? "page" : "plain") : "plain";
+      format.value = first?.numbered ? (/Página \d+ de \d+/.test(first.contents) ? "pageOf" : /Página \d+/.test(first.contents) ? "page" : /\b\d{7}\b/.test(first.contents) ? "folio7" : "plain") : "folio7";
       const footerText = (text, page, withNumbers, mode) => {
         if (!withNumbers) return text;
-        const suffix = mode === "plain" ? String(page) : mode === "page" ? `Página ${page}` : `Página ${page} de ${tab.numPages}`;
+        const suffix = mode === "folio7" ? String(page).padStart(7, "0") : mode === "plain" ? String(page) : mode === "page" ? `Página ${page}` : `Página ${page} de ${tab.numPages}`;
         return /^p[aá]gina$/i.test(text) || !text ? suffix : `${text} · ${suffix}`;
       };
       const refresh = () => {

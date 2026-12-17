@@ -46,9 +46,17 @@ function mainMenu(anchor) {
   const recents = (actions.getRecents?.() || []).slice(0, 5);
   const groups = [
     ["Archivo", "folder", [
-      item("Abrir PDF…", "folder", () => actions.open(), "Mod+O", false),
-      item("Guardar", "save", () => actions.save(), "Mod+S"),
-      item("Guardar como…", "save", () => actions.saveAs(), "Mod+Shift+S"),
+      item("Abrir PDF local…", "folder", () => actions.open(), "Mod+O", false),
+      item("Documentos en el servidor", "server", () => { activate(null); actions.refreshServerPdfs?.(); }, null, false),
+      { sep: true },
+      item(tab?.serverFile ? "Guardar en el servidor" : "Guardar en el servidor…", "cloudUp", () => actions.saveToServer(), tab?.serverFile ? "Mod+S" : null),
+      ...(tab?.serverFile ? [item("Guardar en el servidor como…", "cloudUp", () => actions.saveToServerAs())] : []),
+      ...(!tab?.serverFile ? [
+        item("Guardar local", "save", () => actions.saveLocal(), "Mod+S"),
+        item("Guardar como…", "save", () => actions.saveAs(), "Mod+Shift+S"),
+      ] : [
+        item("Guardar copia local como…", "save", () => actions.saveAs(), "Mod+Shift+S"),
+      ]),
       item("Descargar una copia", "download", () => actions.download()),
       item("Imprimir…", "print", () => actions.print(), "Mod+P"),
       item("Cerrar pestaña", "x", () => closeTab(), "Alt+W"),
@@ -100,7 +108,8 @@ function mainMenu(anchor) {
   const showRoot = () => openMenu(anchor, [
     { header: "BTECH PDF · Menú principal" },
     item("Abrir PDF…", "folder", () => actions.open(), "Mod+O", false),
-    item("Guardar", "save", () => actions.save(), "Mod+S"),
+    item(tab?.serverFile ? "Guardar en el servidor" : "Guardar en el servidor…", "cloudUp", () => actions.saveToServer(), tab?.serverFile ? "Mod+S" : null),
+    item(tab?.serverFile ? "Descargar copia local" : "Guardar local", tab?.serverFile ? "download" : "save", () => actions.saveLocal(), tab?.serverFile ? null : "Mod+S"),
     item("Instalar aplicación", "download", installApp, null, false),
     { sep: true }, { header: "Categorías" },
     ...groups.map(([name, ico, items]) => ({ label: name + "  ›", icon: ico, action: () => showGroup(name, items) }))
@@ -113,7 +122,7 @@ function about() {
     title: "Acerca de Folio PDF",
     body: `<div class="flex items-start gap-4"><div class="shrink-0">${logo(48)}</div><div class="leading-relaxed text-muted">
       <p><b class="text-ink">BTECH PDF 1.0</b> — visor y anotador de PDF que funciona por completo en tu navegador.</p>
-      <p class="mt-2">Renderizado con PDF.js (Mozilla, Apache 2.0) y guardado de anotaciones con pdf-lib (MIT). Tus archivos nunca salen de este equipo.</p></div></div>`,
+      <p class="mt-2">Renderizado con PDF.js (Mozilla, Apache 2.0) y guardado de anotaciones con pdf-lib (MIT). Procesamiento en tu navegador con almacenamiento privado en tu servidor.</p></div></div>`,
     buttons: [{ label: "Cerrar", value: true, cls: "btn-primary" }],
   });
 }

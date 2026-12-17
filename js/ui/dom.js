@@ -22,7 +22,8 @@ export function formatBytes(n) {
   if (!Number.isFinite(n)) return "—";
   if (n < 1024) return `${n} B`;
   if (n < 1024 ** 2) return `${(n / 1024).toFixed(1).replace(".", ",")} KB`;
-  return `${(n / 1024 ** 2).toFixed(1).replace(".", ",")} MB`;
+  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1).replace(".", ",")} MB`;
+  return `${(n / 1024 ** 3).toFixed(2).replace(".", ",")} GB`;
 }
 
 const rtf = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
@@ -158,7 +159,7 @@ export function modal({ title, body, buttons = [], width = 440, onOpen, dismissa
       if (e.key === "Escape" && dismissable) { e.preventDefault(); e.stopPropagation(); done(undefined); }
       if (e.key === "Enter" && e.target.tagName === "INPUT") {
         const primary = $$("[data-btns] button", back).pop();
-        e.preventDefault(); primary?.click();
+        if (primary) { e.preventDefault(); primary.click(); }
       }
     };
     document.addEventListener("keydown", onKey, true);
