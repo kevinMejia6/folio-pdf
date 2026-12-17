@@ -4,7 +4,7 @@
 // con viewBox, de modo que el zoom no obliga a recalcular nada.
 import { app, actions, PALETTE } from "../core/state.js";
 import { quadGeometry } from "../core/annotations-io.js";
-import { TEXT_TYPES, textLayout, textPoint } from "../core/text-annotations.js";
+import { TEXT_TYPES, textFontSpec, textLayout, textPoint } from "../core/text-annotations.js";
 import { $, html, esc } from "./dom.js";
 import { placeSignature, renderSignature, startSignatureDrag } from "./signature-layer.js";
 import { icon } from "./icons.js";
@@ -131,11 +131,12 @@ function renderText(group, viewport, annot, selected) {
     x: 0, y: 0, width: annot.width * unit, height: height * unit,
     class: selected ? "folio-text-hit sel-box" : "folio-text-hit",
   }));
+  const fontSpec = textFontSpec(annot.font);
   for (const line of lines) {
     if (!line.text) continue;
     const text = el("text", {
       x: line.x * unit, y: line.y * unit, fill: annot.color,
-      "font-family": "Helvetica, Arial, sans-serif", "font-size": annot.fontSize * unit,
+      "font-family": fontSpec.cssFamily, "font-style": fontSpec.cssStyle, "font-size": annot.fontSize * unit,
       textLength: line.length * unit, lengthAdjust: "spacingAndGlyphs",
     });
     text.textContent = line.text;

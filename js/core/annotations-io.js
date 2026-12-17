@@ -4,10 +4,10 @@
 // (Acrobat, Preview, Chrome…) las muestra. Además se adjunta /FolioData con el modelo
 // en JSON para que Folio pueda volver a editarlas al reabrir el archivo.
 import {
-  PDFDocument, PDFName, PDFHexString, PDFString, PDFDict, PDFRef, PDFArray, PDFStream, StandardFonts,
+  PDFDocument, PDFName, PDFHexString, PDFString, PDFDict, PDFRef, PDFArray, PDFStream,
 } from "../../vendor/pdf-lib.esm.min.js";
 
-import { ALIGNMENTS, supportsText, TEXT_LIMIT, TEXT_TYPES, textLayout, textPoint } from "./text-annotations.js";
+import { ALIGNMENTS, supportsText, TEXT_FONTS, TEXT_LIMIT, TEXT_TYPES, textFontSpec, textLayout, textPoint } from "./text-annotations.js";
 import { sanitizeNumbering } from "./page-numbers.js";
 
 const MARK = "FolioData";
@@ -55,11 +55,13 @@ function sanitize(raw, pageNumber) {
     if (!isNumArr(raw.point) || raw.point.length !== 2 ||
         !isNumArr([raw.angle, raw.width, raw.fontSize, raw.maxHeight]) ||
         raw.width <= 0 || raw.fontSize <= 0 || raw.maxHeight <= 0) return null;
+    const fontKey = raw.font && TEXT_FONTS[raw.font] ? raw.font : "helvetica";
     a.contents = a.contents.slice(0, TEXT_LIMIT);
-    if (!a.contents || !supportsText(a.contents)) return null;
+    if (!a.contents || !supportsText(a.contents, fontKey)) return null;
     Object.assign(a, {
       point: raw.point, angle: raw.angle, width: raw.width, fontSize: raw.fontSize, maxHeight: raw.maxHeight,
       align: ALIGNMENTS.includes(raw.align) ? raw.align : "left",
+      ...(fontKey !== "helvetica" ? { font: fontKey } : {}),
     });
     if (a.type === "footer") {
       a.template = typeof raw.template === "string" ? raw.template.slice(0, 180) : a.contents;
@@ -271,12 +273,18 @@ export async function writeAnnots(bytes, annots) {
   const doc = await PDFDocument.load(bytes, { updateMetadata: false });
   const ctx = doc.context;
   const pages = doc.getPages();
-  const textFont = annots.some(({ type }) => TEXT_TYPES.has(type)) ? await doc.embedFont(StandardFonts.Helvetica) : null;
+  const embeddedFonts = new Map();
+  for (const a of annots) {
+    if (!TEXT_TYPES.has(a.type)) continue;
+    const key = a.font && TEXT_FONTS[a.font] ? a.font : "helvetica";
+    if (!embeddedFonts.has(key)) embeddedFonts.set(key, await doc.embedFont(TEXT_FONTS[key].pdf));
+  }
   for (const a of annots) {
     const page = pages[a.page - 1];
     if (!page) continue;
+    const fontKey = a.font && TEXT_FONTS[a.font] ? a.font : "helvetica";
     const { ops, rect, gs, resources: assets } = a.type === "signature"
-      ? await signatureAppearance(doc, a) : TEXT_TYPES.has(a.type) ? textAppearance(a, textFont) : appearance(a);
+      ? await signatureAppearance(doc, a) : TEXT_TYPES.has(a.type) ? textAppearance(a, embeddedFonts.get(fontKey)) : appearance(a);
     const resources = assets ?? (gs ? { ExtGState: { GS0: { Type: "ExtGState", ...gs } } } : {});
     const ap = ctx.register(ctx.stream(ops, {
       Type: "XObject", Subtype: "Form", FormType: 1, BBox: rect, Resources: resources,
@@ -300,7 +308,8 @@ export async function writeAnnots(bytes, annots) {
       [MARK]: PDFHexString.fromText(JSON.stringify({ ...a, page: undefined })),
     };
     if (TEXT_TYPES.has(a.type)) {
-      dict.DA = PDFString.of(`/Helv ${f(a.fontSize)} Tf ${[r, g, b].map(f).join(" ")} rg`);
+      const spec = textFontSpec(fontKey);
+      dict.DA = PDFString.of(`${spec.da} ${f(a.fontSize)} Tf ${[r, g, b].map(f).join(" ")} rg`);
       dict.BS = { W: 0 };
       dict.Q = ALIGNMENTS.indexOf(a.align);
     }

@@ -1,7 +1,7 @@
 // Numeración de páginas: formatos y colocación de los números sobre cada página.
 // Los números se guardan como cuadros de texto de Folio (tipo "pagenumber"), así que
 // se dibujan con texto vectorial y se pueden volver a editar al reabrir el PDF.
-import { ALIGNMENTS, textFrame, textLayout } from "./text-annotations.js";
+import { ALIGNMENTS, TEXT_FONTS, textFrame, textLayout } from "./text-annotations.js";
 
 const pad7 = (n) => String(n).padStart(7, "0");
 
@@ -22,8 +22,9 @@ export function pageNumberText(format, number, total) {
 
 /** Valida y completa las opciones; lanza un Error con un mensaje para el usuario. */
 export function checkNumbering(options, numPages) {
-  const { format, position, align, start, from, to, size, parity = "all" } = options;
+  const { format, position, align, start, from, to, size, parity = "all", font = "folio" } = options;
   if (!NUMBER_FORMATS[format]) throw new Error("Elige un formato de numeración.");
+  if (!TEXT_FONTS[font]) throw new Error("Elige una fuente válida.");
   if (!POSITIONS.includes(position) || !ALIGNMENTS.includes(align)) throw new Error("Elige una posición válida.");
   if (![from, to].every(Number.isInteger) || from < 1 || from > to || to > numPages) {
     throw new Error(`Elige un intervalo entre 1 y ${numPages}.`);
@@ -34,7 +35,7 @@ export function checkNumbering(options, numPages) {
   }
   if (!["all", "odd", "even"].includes(parity)) throw new Error("Elige las páginas a numerar.");
   if (!selectedNumberPages(from, to, parity).length) throw new Error("No hay páginas seleccionadas en el intervalo.");
-  return { format, position, align, start, from, to, size, ...(parity === "all" ? {} : { parity }) };
+  return { format, position, align, start, from, to, size, font, ...(parity === "all" ? {} : { parity }) };
 }
 
 export function selectedNumberPages(from, to, parity = "all") {
@@ -52,7 +53,7 @@ export function selectedNumberPages(from, to, parity = "all") {
  */
 export async function pageNumberFrames(options, numPages, getViewport) {
   const numbering = checkNumbering(options, numPages);
-  const { format, position, align, start, from, to, size } = numbering;
+  const { format, position, align, start, from, to, size, font } = numbering;
   const pages = selectedNumberPages(from, to, numbering.parity);
   const total = start + pages.length - 1;
   const frames = [];
@@ -62,10 +63,10 @@ export async function pageNumberFrames(options, numPages, getViewport) {
     const fontSize = Math.min(size, view.width / 8, view.height / 8);
     const margin = Math.min(24, view.width / 10, view.height / 10);
     const width = view.width - 2 * margin;
-    const height = textLayout({ contents, width: width / view.userUnit, fontSize: fontSize / view.userUnit }).height * view.userUnit;
+    const height = textLayout({ contents, width: width / view.userUnit, fontSize: fontSize / view.userUnit, font }).height * view.userUnit;
     if (height + margin * 2 > view.height) throw new Error(`El número no cabe en la página ${page}. Reduce el tamaño.`);
     const top = position === "top" ? margin : view.height - margin - height;
-    frames.push({ ...textFrame(view, margin, top, width, fontSize, height), page, contents, align, numbering });
+    frames.push({ ...textFrame(view, margin, top, width, fontSize, height), page, contents, align, font, numbering });
   }
   return frames;
 }

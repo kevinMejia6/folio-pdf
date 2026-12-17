@@ -1,6 +1,7 @@
 // Diálogo «Numerar páginas»: formato, posición, intervalo, primer número y tamaño.
 import { app, actions } from "../core/state.js";
 import { NUMBER_FORMATS, pageNumberFrames, pageNumberText, selectedNumberPages, SIZE_RANGE } from "../core/page-numbers.js";
+import { TEXT_FONTS, textFontSpec } from "../core/text-annotations.js";
 import { $, html, modal } from "./dom.js";
 
 const PLACES = [
@@ -18,6 +19,11 @@ async function pageNumbersDialog() {
     <label class="block">Formato
       <select class="field mt-1 block w-full" data-format>
         ${Object.entries(NUMBER_FORMATS).map(([value, { label }]) => `<option value="${value}">${label}</option>`).join("")}
+      </select>
+    </label>
+    <label class="block">Fuente
+      <select class="field mt-1 block w-full" data-font>
+        ${Object.entries(TEXT_FONTS).map(([value, { label }]) => `<option value="${value}">${label}</option>`).join("")}
       </select>
     </label>
     <label class="block">Posición
@@ -54,21 +60,22 @@ async function pageNumbersDialog() {
     title: "Numerar páginas", body,
     onOpen(_, close) {
       const field = (name) => $(`[data-${name}]`, body);
-      const [format, place, from, to, start, size] = ["format", "place", "from", "to", "start", "size"].map(field);
+      const [format, font, place, from, to, start, size] = ["format", "font", "place", "from", "to", "start", "size"].map(field);
       const status = $("[role=status]", body), apply = $(".btn-primary", body);
       format.value = saved?.format || "folio7";
+      font.value = saved?.font || existing[0]?.font || "folio";
       place.value = saved ? `${saved.position}-${saved.align}` : "bottom-center";
       from.value = saved?.from ?? 1;
       to.value = Math.min(saved?.to ?? n, n);
       start.value = saved?.start ?? 1;
-      size.value = saved?.size ?? 10;
+      size.value = saved?.size ?? 12;
       const parity = field("parity");
       parity.value = saved?.parity || "all";
       const color = field("color");
       color.value = /^#[0-9a-f]{6}$/i.test(existing[0]?.color || "") ? existing[0].color : "#0000ff";
       const options = () => {
         const [position, align] = place.value.split("-");
-        return { format: format.value, position, align, from: from.valueAsNumber, to: to.valueAsNumber,
+        return { format: format.value, font: font.value, position, align, from: from.valueAsNumber, to: to.valueAsNumber,
           start: start.valueAsNumber, size: size.valueAsNumber, parity: parity.value };
       };
       const hasFooter = tab.annots.some(({ type }) => type === "footer");
@@ -77,8 +84,12 @@ async function pageNumbersDialog() {
         const first = Number.isInteger(o.start) ? o.start : 1;
         const pages = selectedNumberPages(o.from, o.to, o.parity);
         const total = first + Math.max(0, pages.length - 1);
-        field("preview").style.color = color.value;
-        field("preview").textContent = pages.length ? `Página PDF ${pages[0]}: «${pageNumberText(o.format, first, total)}» · ${pages.length} páginas seleccionadas` : "No hay páginas seleccionadas.";
+        const spec = textFontSpec(o.font);
+        const preview = field("preview");
+        preview.style.color = color.value;
+        preview.innerHTML = pages.length
+          ? `Página PDF ${pages[0]}: «<span style="font-family:${spec.cssFamily.replace(/"/g, "'")};font-style:${spec.cssStyle};font-size:1.05em">${pageNumberText(o.format, first, total)}</span>» · ${pages.length} páginas seleccionadas`
+          : "No hay páginas seleccionadas.";
         field("overlap").hidden = !(hasFooter && o.position === "bottom");
       };
       const updateInk = () => {

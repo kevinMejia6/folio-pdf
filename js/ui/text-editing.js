@@ -1,5 +1,5 @@
 import { app, actions } from "../core/state.js";
-import { ALIGNMENTS, normalizeText, supportsText, TEXT_LIMIT, textFrame, textLayout } from "../core/text-annotations.js";
+import { ALIGNMENTS, normalizeText, supportsText, TEXT_LIMIT, textFontSpec, textFrame, textLayout } from "../core/text-annotations.js";
 import { $, html, modal, toast, progressDialog } from "./dom.js";
 
 let draft = null;
@@ -115,8 +115,12 @@ async function footerDialog() {
       const refresh = () => {
         const example = footerText(normalizeText(template.value), from.valueAsNumber || 1, numbered.checked, format.value);
         format.disabled = !numbered.checked;
-        $("[data-footer-preview]", body).style.color = color.value;
-        $("[data-footer-preview]", body).textContent = `Vista previa: ${example || "Sin texto"}`;
+        const spec = textFontSpec(numbered.checked && format.value === "folio7" ? "folio" : "helvetica");
+        const prev = $("[data-footer-preview]", body);
+        prev.style.color = color.value;
+        prev.style.fontFamily = spec.cssFamily;
+        prev.style.fontStyle = spec.cssStyle;
+        prev.textContent = `Vista previa: ${example || "Sin texto"}`;
       };
       const updateInk = () => {
         $("[data-ink-code]", body).textContent = color.value.toUpperCase();
@@ -151,16 +155,17 @@ async function footerDialog() {
           if (!ALIGNMENTS.includes(alignment)) return;
           apply.disabled = true;
           const footers = [];
+          const font = withNumbers && mode === "folio7" ? "folio" : "helvetica";
           for (let page = start; page <= end; page++) {
             const view = (await tab.pdf.getPage(page)).getViewport({ scale: 1 });
             const contents = footerText(text, page, withNumbers, mode);
             const fontSize = Math.min(10, view.width / 20, view.height / 12);
             const margin = Math.min(24, view.width / 10, view.height / 10);
             const width = view.width - 2 * margin;
-            const height = textLayout({ contents, width: width / view.userUnit, fontSize: fontSize / view.userUnit }).height * view.userUnit;
+            const height = textLayout({ contents, width: width / view.userUnit, fontSize: fontSize / view.userUnit, font }).height * view.userUnit;
             if (height + margin * 2 > view.height) throw new Error(`El pie no cabe en la página ${page}. Acorta el texto.`);
             const frame = textFrame(view, margin, view.height - margin - height, width, fontSize, height);
-            footers.push({ ...frame, page, contents, align: alignment, color: ink,
+            footers.push({ ...frame, page, contents, align: alignment, color: ink, font,
               template: text, numbered: withNumbers, author: app.prefs.author });
           }
           if (body.isConnected) close(footers);

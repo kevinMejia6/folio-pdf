@@ -312,8 +312,18 @@ try {
         .join(",")
     );
     ok(firstThreeFolios === "0000001,0000002,0000003", `numera consecutivamente con 7 dígitos (${firstThreeFolios})`);
+    const svgFont = await page.evaluate(() => {
+      const el = document.querySelector('[data-text-type="pagenumber"] text');
+      return el && { family: el.getAttribute("font-family"), style: el.getAttribute("font-style") };
+    });
+    ok(svgFont && /Courier/i.test(svgFont.family) && svgFont.style === "italic",
+      `el visor dibuja el folio en fuente Courier cursiva (${svgFont?.family} / ${svgFont?.style})`);
     await page.keyboard.press("Control+s");
     await page.waitForFunction(() => !folio.app.active?.dirty);
+
+    const savedFolioBytes = await readFile(join(storageDir, "informe (2).pdf"));
+    ok(savedFolioBytes.includes(Buffer.from("/Courier-Oblique")),
+      "el PDF guardado incrusta la fuente estándar /Courier-Oblique para los folios");
 
     // Reabrir de nuevo para confirmar persistencia en disco
     await page.evaluate(() => sessionStorage.clear());
@@ -321,13 +331,17 @@ try {
     await page.waitForSelector('#serverList [data-server-file="informe (2).pdf"]');
     await page.click('#serverList [data-server-file="informe (2).pdf"]');
     await page.waitForFunction(() => folio.app.active?.viewer?.pagesCount > 0);
-    const notesAfterCtrlS = await page.evaluate(() => folio.app.active.annots.map((a) => a.contents));
+    const reopenedState = await page.evaluate(() => ({
+      contents: folio.app.active.annots.map((a) => a.contents),
+      folioFont: folio.app.active.annots.find((a) => a.type === "pagenumber")?.font,
+    }));
     ok(
-      notesAfterCtrlS.includes("Nota en servidor 1") &&
-      notesAfterCtrlS.includes("Nota por Ctrl+S") &&
-      notesAfterCtrlS.includes("0000001") &&
-      notesAfterCtrlS.includes("0000002"),
-      "el PDF sobrescrito con Ctrl+S conserva todas las anotaciones y la numeración de 7 dígitos al reabrirlo"
+      reopenedState.contents.includes("Nota en servidor 1") &&
+      reopenedState.contents.includes("Nota por Ctrl+S") &&
+      reopenedState.contents.includes("0000001") &&
+      reopenedState.contents.includes("0000002") &&
+      reopenedState.folioFont === "folio",
+      "el PDF sobrescrito con Ctrl+S conserva todas las anotaciones, la numeración de 7 dígitos y la fuente folio al reabrirlo"
     );
 
     // e) Mod+S en un PDF local mantiene descarga local
