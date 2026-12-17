@@ -170,6 +170,38 @@ js/ui/signature-layer.js                  Posición y tamaño de la firma sobre 
 tests/                                    Archivos y casos de prueba con Playwright
 ```
 
+## Ramas y servidor
+
+- `DESARROLLO`: aquí se trabaja y se prueba.
+- `PRODUCCION`: lo que corre en el servidor físico. Cuando algo está probado en `DESARROLLO`,
+  se pasa a `PRODUCCION` y se sube a GitHub. El servidor lo jala solo en menos de 2 minutos.
+
+### Instalar en el servidor (Ubuntu o Debian, una sola vez)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kevinMejia6/folio-pdf/PRODUCCION/deploy/instalar-servidor.sh | sudo bash
+```
+
+El instalador hace lo siguiente:
+
+- Revisa que haya git y Node 18 o superior.
+- Crea el usuario de sistema `folio` y clona la rama `PRODUCCION` en `/opt/folio-pdf`.
+- Deja el visor como servicio `folio-pdf` en el puerto 5178, abierto a la red.
+- Activa el temporizador `folio-pdf-actualizar`, que revisa `PRODUCCION` cada 2 minutos.
+
+Para usar otro puerto, se instala con `PUERTO=8080`, así:
+`curl … | sudo PUERTO=8080 bash`. La configuración queda en `/etc/default/folio-pdf`.
+
+Si después de actualizar el visor no responde, regresa solo a la versión anterior y no vuelve a
+intentar ese commit. Para corregirlo hay que subir un commit nuevo a `PRODUCCION`. Si cambia
+`deploy/actualizar.sh`, se vuelve a correr el instalador para que el servidor use la versión nueva.
+
+```bash
+journalctl -u folio-pdf-actualizar -n 20   # ver las actualizaciones
+journalctl -u folio-pdf -n 50              # ver el visor
+sudo systemctl start folio-pdf-actualizar  # actualizar en este momento
+```
+
 ## Otras limitaciones
 
 - Las anotaciones de terceros son visibles. Su edición en Folio requiere que el archivo
