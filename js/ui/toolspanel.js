@@ -20,7 +20,8 @@ const LIST = [
   { id: "search", label: "Buscar texto", desc: "Encuentra palabras o frases", icon: "search", color: "#0369A1" },
   { id: "pages", label: "Ver páginas", desc: "Miniaturas y marcadores", icon: "pages", color: "#475569" },
   { id: "print", label: "Imprimir", desc: "Con comentarios y formularios", icon: "print", color: "#52525B" },
-  { id: "save", label: "Guardar con cambios", desc: "Descarga el PDF modificado", icon: "download", color: "#15803D" },
+  { id: "saveServer", label: "Guardar en el servidor", desc: "Guarda el PDF en el servidor", icon: "cloudUp", color: "#0284C7" },
+  { id: "save", label: "Descargar con cambios", desc: "Guarda o descarga copia local", icon: "download", color: "#15803D" },
   { id: "props", label: "Propiedades", desc: "Metadatos del documento", icon: "info", color: "#64748B" },
 ];
 
@@ -29,9 +30,9 @@ const GROUPS = [
   ["Páginas y foliado", ["pageNumbers", "footer", "organize", "exportPages", "merge"]],
   ["Conversión", ["pdfWord", "wordPdf", "imagesPdf"]],
   ["Navegación", ["search", "pages", "props"]],
-  ["Guardar e imprimir", ["save", "print"]]
+  ["Guardar e imprimir", ["saveServer", "save", "print"]]
 ];
-const TOOL_ALIASES = {"pageNumbers":"foliar folio numeracion correlativo numero azul","footer":"pie encabezado texto inferior numeracion","imagesPdf":"fotos imagen jpg jpeg png convertir combinar unir","merge":"juntar combinar fusionar fichas tecnicas","signature":"firmar rubrica","text":"modificar cambiar imagen texto","exportPages":"separar cortar extraer dividir","organize":"ordenar rotar eliminar insertar mover","save":"descargar exportar guardar","pdfWord":"docx convertir","wordPdf":"docx convertir","comment":"anotar subrayar resaltar","fill":"formulario completar","pages":"miniaturas marcadores","search":"encontrar buscar palabras"};
+const TOOL_ALIASES = {"pageNumbers":"foliar folio numeracion correlativo numero azul","footer":"pie encabezado texto inferior numeracion","imagesPdf":"fotos imagen jpg jpeg png convertir combinar unir","merge":"juntar combinar fusionar fichas tecnicas","signature":"firmar rubrica","text":"modificar cambiar imagen texto","exportPages":"separar cortar extraer dividir","organize":"ordenar rotar eliminar insertar mover","saveServer":"servidor nube subir almacenar guardar","save":"descargar exportar guardar local","pdfWord":"docx convertir","wordPdf":"docx convertir","comment":"anotar subrayar resaltar","fill":"formulario completar","pages":"miniaturas marcadores","search":"encontrar buscar palabras"};
 const normalizeSearch = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function renderList() {
   const host = $("#toolsList");
@@ -159,7 +160,8 @@ function run(id) {
   else if (id === "search") actions.search();
   else if (id === "pages") actions.showPanel("thumbs");
   else if (id === "print") actions.print();
-  else if (id === "save") actions.save();
+  else if (id === "saveServer") actions.saveToServer();
+  else if (id === "save") actions.saveLocal();
   else if (id === "props") actions.properties();
   if (innerWidth < 768 && (id !== "comment" && id !== "fill")) actions.toggleToolsPanel(false);
 }

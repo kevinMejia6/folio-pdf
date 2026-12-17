@@ -24,7 +24,7 @@
 .folio-recent-heading{margin:2rem 0 .8rem}
 .folio-recent-heading h2{font-size:1.2rem;font-weight:700}
 .folio-recent-heading p{font-size:.78rem}
-.folio-recent-controls,.folio-pager-controls,.folio-pager-controls label,#recentPageButtons{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.folio-recent-controls,.folio-pager-controls,.folio-pager-controls label,#recentPageButtons,#serverPageButtons{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .folio-recent-controls input{width:13rem;max-width:100%}
 .folio-recent-table{background:var(--c-panel)}
 .folio-pager{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;padding:.7rem 1rem;border-top:1px solid var(--c-line);font-size:.76rem;color:var(--c-muted)}

@@ -39,7 +39,7 @@ export async function showProperties(tab = app.active) {
     </div>
     <div data-p="desc">
       ${section("Descripción", [
-        row("Archivo", tab.name), row("Título", title), row("Autor", author), row("Asunto", info.Subject), row("Palabras clave", info.Keywords),
+        row("Archivo", tab.name), row("Ubicación", tab.serverFile ? `Servidor (${tab.serverFile})` : "Local"), row("Título", title), row("Autor", author), row("Asunto", info.Subject), row("Palabras clave", info.Keywords),
       ].join(""))}
       ${section("Fechas y aplicación", [
         row("Creado", formatDate(parseDate(info.CreationDate))), row("Modificado", formatDate(parseDate(info.ModDate))),

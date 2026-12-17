@@ -16,12 +16,12 @@ async function askPassword(retry) {
 
 /**
  * Abre un PDF (bytes) en una pestaña nueva.
- * opts: { name, bytes:Uint8Array, handle?, recentId?, startTool? }
+ * opts: { name, bytes:Uint8Array, handle?, recentId?, serverFile?, serverMtime?, startTool? }
  */
-export async function openDocument({ name, bytes, handle = null, recentId = null, startTool = null, recovery = null }) {
+export async function openDocument({ name, bytes, handle = null, recentId = null, serverFile = null, serverMtime = null, startTool = null, recovery = null }) {
   const busy = html(`<div class="doctab is-active opacity-70"><span class="truncate">${esc(name)}</span><span class="text-2xs text-muted">Abriendo…</span></div>`);
   tabsEl().append(busy);
-  const tab = new DocumentTab({ name, bytes, handle, recentId });
+  const tab = new DocumentTab({ name, bytes, handle, recentId, serverFile, serverMtime });
   try {
     await tab.load(askPassword);
   } catch (e) {
@@ -37,6 +37,8 @@ export async function openDocument({ name, bytes, handle = null, recentId = null
     tab.id = recovery.id;
     tab.annots = recovery.annots || [];
     tab.pendingView = recovery.view;
+    tab.serverFile = recovery.serverFile ?? tab.serverFile;
+    tab.serverMtime = recovery.serverMtime ?? tab.serverMtime;
     for (const [key, value] of Object.entries(recovery.forms || {})) tab.pdf.annotationStorage.setValue(key, value);
     tab.annotsDirty = !!recovery.annotsDirty;
     tab.formsDirty = !!recovery.formsDirty;
@@ -47,7 +49,7 @@ export async function openDocument({ name, bytes, handle = null, recentId = null
   tab.events.on("dirty", () => { renderTabs(); app.bus.emit("dirty", tab); });
   tab.events.on("ready", () => { if (startTool) actions.startTool?.(startTool); });
   activate(tab);
-  if (!recovery) rememberRecent(tab, !recentId);
+  if (!recovery && !tab.serverFile) rememberRecent(tab, !recentId);
   return tab;
 }
 
@@ -94,8 +96,9 @@ export function renderTabs() {
   const host = tabsEl();
   host.querySelectorAll(".doctab[data-id]").forEach((n) => n.remove());
   for (const t of app.tabs) {
-    const el = html(`<div class="doctab ${t === app.active ? "is-active" : ""}" role="tab" data-id="${t.id}" aria-selected="${t === app.active}" tabindex="0" title="${esc(t.name)}">
-      <span class="w-4 h-4 shrink-0 text-danger">${icon("file")}</span>
+    const tabTitle = t.serverFile ? `${t.name} (Servidor)` : t.name;
+    const el = html(`<div class="doctab ${t === app.active ? "is-active" : ""}" role="tab" data-id="${t.id}" aria-selected="${t === app.active}" tabindex="0" title="${esc(tabTitle)}">
+      <span class="w-4 h-4 shrink-0 ${t.serverFile ? "text-accent" : "text-danger"}">${icon(t.serverFile ? "server" : "file")}</span>
       <span class="truncate flex-1">${esc(t.name)}</span>
       ${t.dirty ? '<span class="w-2 h-2 rounded-full bg-accent shrink-0" title="Cambios sin guardar"></span>' : ""}
       <button class="x" aria-label="Cerrar ${esc(t.name)}">${icon("x")}</button></div>`);

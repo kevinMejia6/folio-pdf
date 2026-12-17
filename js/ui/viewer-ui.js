@@ -84,6 +84,20 @@ function updateUndoUI(tab = app.active) {
   $("#btnUndo").disabled = !tab?.undoStack.length;
   $("#btnRedo").disabled = !tab?.redoStack.length;
 }
+function updateSaveUI(tab = app.active) {
+  if (!tab) return;
+  const titleEl = $("#docTitle");
+  titleEl.textContent = tab.name;
+  titleEl.title = tab.serverFile ? `${tab.name} (Servidor)` : tab.name;
+  const btnServer = $("#btnSaveServer");
+  if (btnServer) {
+    btnServer.dataset.tip = tab.serverFile ? "Guardar en el servidor (Mod+S)" : "Guardar en el servidor…";
+  }
+  const btnLocal = $("#btnSave");
+  if (btnLocal) {
+    btnLocal.dataset.tip = tab.serverFile ? "Descargar copia local" : "Guardar / descargar local (Mod+S)";
+  }
+}
 
 function zoomMenu(anchor) {
   const tab = app.active;
@@ -138,8 +152,14 @@ export function moreMenu(anchor) {
     { sep: true },
     { label: "Buscar texto", icon: "search", kbd: "Mod+F", action: () => actions.search() },
     { label: "Imprimir…", icon: "print", kbd: "Mod+P", action: () => actions.print() },
-    { label: "Guardar", icon: "save", kbd: "Mod+S", action: () => actions.save() },
-    { label: "Guardar como…", icon: "save", kbd: "Mod+Shift+S", action: () => actions.saveAs() },
+    { label: tab.serverFile ? "Guardar en el servidor" : "Guardar en el servidor…", icon: "cloudUp", kbd: tab.serverFile ? "Mod+S" : undefined, action: () => actions.saveToServer() },
+    ...(tab.serverFile ? [{ label: "Guardar en el servidor como…", icon: "cloudUp", action: () => actions.saveToServerAs() }] : []),
+    ...(!tab.serverFile ? [
+      { label: "Guardar local", icon: "save", kbd: "Mod+S", action: () => actions.saveLocal() },
+      { label: "Guardar como…", icon: "save", kbd: "Mod+Shift+S", action: () => actions.saveAs() },
+    ] : [
+      { label: "Guardar copia local como…", icon: "save", kbd: "Mod+Shift+S", action: () => actions.saveAs() },
+    ]),
     { label: "Descargar una copia", icon: "download", action: () => actions.download() },
     { sep: true },
     { label: "Miniaturas de página", icon: "pages", action: () => actions.showPanel("thumbs") },
@@ -196,7 +216,8 @@ export function initViewerUI() {
   $("#btnFit").onclick = () => T()?.setScale(T().viewer.currentScaleValue === "page-width" ? "page-fit" : "page-width");
   $("#btnZoomMenu").onclick = (e) => zoomMenu(e.currentTarget);
   $("#btnMore").onclick = (e) => moreMenu(e.currentTarget);
-  $("#btnSave").onclick = () => actions.save();
+  $("#btnSaveServer").onclick = () => actions.saveToServer();
+  $("#btnSave").onclick = () => actions.saveLocal();
   $("#btnPrint").onclick = () => actions.print();
   $("#btnSearch").onclick = () => actions.search();
   $("#btnUndo").onclick = () => T()?.undo();
@@ -248,8 +269,13 @@ export function initViewerUI() {
   });
   app.bus.on("active", (tab) => {
     if (!tab) return;
-    $("#docTitle").textContent = tab.name;
+    updateSaveUI(tab);
     updatePageUI(tab); updateZoomUI(tab); updateUndoUI(tab);
+  });
+  app.bus.on("tab-updated", (tab) => {
+    if (tab !== app.active) return;
+    document.title = `${tab.name} — BTECH PDF`;
+    updateSaveUI(tab);
   });
 
   Object.assign(actions, {
